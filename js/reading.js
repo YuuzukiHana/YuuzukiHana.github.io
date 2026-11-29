@@ -1,7 +1,24 @@
 (() => {
+  const menu = document.querySelectorAll('#nav .menus_item > a')
+  function markCurrentPage() {
+    for (const link of menu) {
+      const section = link.pathname !== '/' && location.pathname.startsWith(link.pathname)
+      const home = link.pathname === '/' && document.getElementById('reading-home')
+      const catalogue = location.hash === '#catalogue'
+      if (section || (home && (link.hash === '#catalogue') === catalogue)) {
+        link.setAttribute('aria-current', link.hash ? 'location' : 'page')
+      } else {
+        link.removeAttribute('aria-current')
+      }
+    }
+  }
+  markCurrentPage()
+  window.addEventListener('hashchange', markCurrentPage)
+
   const searchTrigger = document.querySelector('#search-button > .search')
   if (searchTrigger) {
     searchTrigger.setAttribute('role', 'button')
+    searchTrigger.setAttribute('aria-haspopup', 'dialog')
     searchTrigger.tabIndex = 0
     searchTrigger.addEventListener('keydown', event => {
       if (event.key !== 'Enter' && event.key !== ' ') return
@@ -9,10 +26,56 @@
       searchTrigger.click()
     })
     document.querySelector('.search-close-button')?.setAttribute('aria-label', '关闭搜索')
+    const dialog = document.querySelector('#local-search .search-dialog')
+    if (dialog) {
+      dialog.setAttribute('role', 'dialog')
+      dialog.setAttribute('aria-label', '搜索文章')
+      dialog.querySelector('input').setAttribute('aria-label', '搜索文章')
+    }
   }
+
+  function prepareReadingTools() {
+    const lock = document.querySelector('#hexo-blog-encrypt .hbe-button')
+    if (lock) {
+      lock.textContent = '重新锁定'
+      // Butterfly skips chapter navigation while this marker is present.
+      lock.closest('#hexo-blog-encrypt').classList.remove('hbe-container')
+    }
+    const toc = document.querySelector('#card-toc .toc-content')
+    if (!toc?.querySelector('.toc-child') || document.getElementById('hbePass') || document.querySelector('.toc-toggle')) return
+
+    const toggle = document.createElement('button')
+    toggle.type = 'button'
+    toggle.className = 'toc-toggle'
+    toc.id = 'chapter-outline'
+    toggle.setAttribute('aria-controls', toc.id)
+    function updateLabel() {
+      const expanded = toc.classList.contains('is-expand')
+      toggle.setAttribute('aria-expanded', String(expanded))
+      toggle.textContent = expanded ? '收起分节' : '展开全部'
+    }
+    toggle.addEventListener('click', () => {
+      toc.classList.toggle('is-expand')
+      updateLabel()
+    })
+    updateLabel()
+    document.querySelector('#card-toc .item-headline').append(toggle)
+  }
+  prepareReadingTools()
+  window.addEventListener('hexo-blog-decrypt', prepareReadingTools, { capture: true })
 
   const catalogue = document.getElementById('catalogue')
   if (!catalogue) return
+
+  const excerpts = document.getElementById('show-excerpts')
+  if (excerpts) {
+    try {
+      excerpts.checked = localStorage.getItem('vesperluna.showExcerpts') === 'yes'
+    } catch {}
+    excerpts.addEventListener('change', () => {
+      try { localStorage.setItem('vesperluna.showExcerpts', excerpts.checked ? 'yes' : 'no') } catch {}
+    })
+  }
 
   const search = catalogue.querySelector('.catalogue-search')
   const input = search.querySelector('input')

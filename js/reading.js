@@ -1,4 +1,5 @@
 (() => {
+  const { translate, count } = window.vesperLanguage
   const menu = document.querySelectorAll('#nav .menus_item > a')
   function markCurrentPage() {
     for (const link of menu) {
@@ -25,19 +26,19 @@
       event.preventDefault()
       searchTrigger.click()
     })
-    document.querySelector('.search-close-button')?.setAttribute('aria-label', '关闭搜索')
+    document.querySelector('.search-close-button')?.setAttribute('aria-label', translate('关闭搜索'))
     const dialog = document.querySelector('#local-search .search-dialog')
     if (dialog) {
       dialog.setAttribute('role', 'dialog')
-      dialog.setAttribute('aria-label', '搜索文章')
-      dialog.querySelector('input').setAttribute('aria-label', '搜索文章')
+      dialog.setAttribute('aria-label', translate('搜索文章'))
+      dialog.querySelector('input').setAttribute('aria-label', translate('搜索文章'))
     }
   }
 
   function prepareReadingTools() {
     const lock = document.querySelector('#hexo-blog-encrypt .hbe-button')
     if (lock) {
-      lock.textContent = '重新锁定'
+      lock.textContent = translate('重新锁定')
       // Butterfly skips chapter navigation while this marker is present.
       lock.closest('#hexo-blog-encrypt').classList.remove('hbe-container')
     }
@@ -52,16 +53,18 @@
     function updateLabel() {
       const expanded = toc.classList.contains('is-expand')
       toggle.setAttribute('aria-expanded', String(expanded))
-      toggle.textContent = expanded ? '收起分节' : '展开全部'
+      toggle.textContent = translate(expanded ? '收起分节' : '展开全部')
     }
     toggle.addEventListener('click', () => {
       toc.classList.toggle('is-expand')
       updateLabel()
     })
     updateLabel()
+    window.addEventListener('vesperluna-language', updateLabel)
     document.querySelector('#card-toc .item-headline').append(toggle)
   }
   prepareReadingTools()
+  window.addEventListener('vesperluna-language', prepareReadingTools)
   window.addEventListener('hexo-blog-decrypt', prepareReadingTools, { capture: true })
 
   const catalogue = document.getElementById('catalogue')
@@ -83,7 +86,7 @@
   const normalize = text => text.normalize('NFKC').toLocaleLowerCase().replace(/\s+/g, '')
   const shelves = Array.from(catalogue.querySelectorAll('details'), details => ({
     details,
-    name: normalize(details.querySelector('summary span').textContent),
+    heading: details.querySelector('summary span'),
     items: Array.from(details.querySelectorAll('li'), item => ({
       item,
       title: normalize(item.textContent + ' ' + (item.dataset.keywords || '')),
@@ -98,7 +101,8 @@
       openBeforeSearch = new Set(shelves.filter(shelf => shelf.details.open).map(shelf => shelf.details))
     }
     const matches = new Set()
-    for (const { details, name, items } of shelves) {
+    for (const { details, heading, items } of shelves) {
+      const name = normalize(heading.textContent)
       let count = 0
       for (const { item, title, url } of items) {
         const visible = !query || name.includes(query) || title.includes(query)
@@ -113,10 +117,11 @@
       else if (openBeforeSearch) details.open = openBeforeSearch.has(details)
     }
     if (!query) openBeforeSearch = null
-    status.textContent = query ? (matches.size ? '找到 ' + matches.size + ' 篇' : '没有找到对应篇目') : ''
+    status.textContent = query ? (matches.size ? count(matches.size, true) : translate('没有找到对应篇目')) : ''
   }
 
   input.addEventListener('input', filter)
+  window.addEventListener('vesperluna-language', filter)
   search.hidden = false
   if (input.value) filter()
 })()

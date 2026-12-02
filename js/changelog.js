@@ -17,6 +17,18 @@
     branch = batch.at(-1).parents[0].sha
   }
   for (const { sha, commit } of changes.reverse()) {
+    const subject = commit.message.split('\n')[0]
+    let title = architectureEntry(sha, subject, [])
+    if (!title) {
+      const detail = await fetch('https://api.github.com/repos/' + repo + '/commits/' + sha)
+      if (!detail.ok) continue
+      const { files } = await detail.json()
+      const codes = { added: 'A', removed: 'D' }
+      title = architectureEntry(sha, subject, files.map(file => ({
+        path: file.filename, status: codes[file.status]
+      })))
+    }
+    if (!title) continue
     const date = new Date(Date.parse(commit.committer.date) + 8 * 3600000).toISOString()
     const day = date.slice(0, 10)
     let section = root.querySelector('[data-day="' + day + '"]')
@@ -32,8 +44,7 @@
     const link = document.createElement('a')
     link.href = 'https://github.com/' + repo + '/commit/' + sha
     link.textContent = date.slice(11, 16)
-    const title = commit.message.split('\n')[0]
-    item.append(link, '　' + (/^Site updated:/.test(title) ? '更新站点文件' : title))
+    item.append(link, '　' + title)
     section.querySelector('ul').prepend(item)
   }
 })().catch(() => { /* The build-time history stays available offline. */ })

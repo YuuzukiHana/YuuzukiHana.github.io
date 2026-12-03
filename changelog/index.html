@@ -1,0 +1,197 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="dark"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>更新日志 | VesperLuna</title><meta name="author" content="Yuuzuki Hanashiro"><meta name="copyright" content="Yuuzuki Hanashiro"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#19171b"><meta name="description" content="夕月はひたすら遥かなり それはただしき定めべし">
+<meta property="og:type" content="website">
+<meta property="og:title" content="更新日志">
+<meta property="og:url" content="https://yuuzukihana.github.io/changelog/index.html">
+<meta property="og:site_name" content="VesperLuna">
+<meta property="og:description" content="夕月はひたすら遥かなり それはただしき定めべし">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://yuuzukihana.github.io/img/display/avatar.webp">
+<meta property="article:published_time" content="2026-12-02T12:44:44.913Z">
+<meta property="article:modified_time" content="2026-12-02T12:44:44.913Z">
+<meta property="article:author" content="Yuuzuki Hanashiro">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://yuuzukihana.github.io/img/display/avatar.webp"><script type="application/ld+json"></script><link rel="shortcut icon" href="/img/display/icon.png"><link rel="canonical" href="https://yuuzukihana.github.io/changelog/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="stylesheet" href="/css/index.css?v=5.7.2"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        try {
+          const data = { value }
+
+          if (ttl != null) {
+            data.expiry = Date.now() + ttl * 86400000
+          }
+
+          localStorage.setItem(key, JSON.stringify(data))
+        } catch (e) {
+          console.error(e)
+        }
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#19171b')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#f7f6f5')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"pagination":{"enable":false,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":null,"highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.1/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '更新日志',
+  isHighlightShrink: false,
+  isToc: false,
+  pageType: 'changelog'
+}</script><link rel="stylesheet" href="/css/custom.css?v=languages1"><!-- hexo injector head_end start --><link rel="stylesheet" href="/lib/katex/katex.min.css"><!-- hexo injector head_end end --><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/display/avatar.webp" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar" loading='lazy'/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">22</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">11</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/#catalogue"><span> 书目</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/changelog/"><span> 更新日志</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><span> 关于</span></a></div></div></div></div><div class="page" id="body-wrap"><header class="not-home-page" id="page-header" style="background-image: url(/img/display/top_bg.webp);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><img class="site-icon" src="/img/display/icon.png" alt="Logo" loading='lazy'><span class="site-name">VesperLuna</span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/#catalogue"><span> 书目</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/changelog/"><span> 更新日志</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><span> 关于</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="page-site-info"><h1 id="site-title">更新日志</h1></div></header><main class="layout hide-aside" id="content-inner"><div id="page"><div id="article-container"><div id="change-days" data-head="ac2505c30b59ab3a81d3a9a9df4e047c148f1228"><section data-day="2026-12-02"><h2>2026-12-02</h2><ul><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/bebcd248e121c5b57dd7c32201741c53b107da6c">20:55</a>　更新日志按站点架构变更自动生成时间轴</li><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/2ace9ca58599f8e9b83d0eb576c4de8d346ba8e6">20:46</a>　加入自动同步的更新日志模块</li></ul></section><section data-day="2026-11-30"><h2>2026-11-30</h2><ul><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/e6e82a6b68a9b8015fa1462dbd9547e1edc615b4">14:14</a>　加入中文、日文、英文和法文界面切换</li></ul></section><section data-day="2026-11-29"><h2>2026-11-29</h2><ul><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/ee7933d3a848d98cf77aa65ca3eb037cc2a1fc86">22:50</a>　导航标记当前栏目，搜索框支持辅助技术识别</li><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/4743b596bc8843be24d700fcbdb75ff5523f553f">13:29</a>　首页书目支持按分类与篇名筛选</li></ul></section><section data-day="2026-11-26"><h2>2026-11-26</h2><ul><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/1ace05f3a6344ccc1dcf03140491f696cb909051">16:16</a>　使用 remark 与 rehype 渲染 Markdown，接入 KaTeX 数学公式</li></ul></section><section data-day="2026-11-22"><h2>2026-11-22</h2><ul><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/5d6d279f7c58bfc744b3d3164aa82f0718f0bba9">14:44</a>　改进导航、站内搜索与图片加载，加入 404 页面</li></ul></section><section data-day="2025-12-06"><h2>2025-12-06</h2><ul><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/b00fee9522758846a776537c480c7f151118b223">18:13</a>　生成站内搜索索引，新增关于页面</li></ul></section><section data-day="2025-12-05"><h2>2025-12-05</h2><ul><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/7d066dbbc7ec0846c095871a7861709b846777b5">21:13</a>　建立分类与标签索引，接入密码阅读</li><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/0e55a3379c41bbe6b238016a2bb3e53705a7d047">17:12</a>　切换至 Butterfly 主题，启用自定义样式</li><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/7781942a595e00df2b743a57e107a60a85c036e6">11:00</a>　搭建首页与按日期浏览的归档页</li><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/07d3161525cabe10aa153b5f02fec39d3692eb18">11:00</a>　初始化博客发布仓库</li></ul></section></div></div><style>#change-days section { position: relative; border-inline-start: 1px solid var(--light-grey, #aaa); padding: 0 0 1.25rem 1.5rem; margin-inline-start: .45rem; }
+#change-days section::before { content: ''; position: absolute; inset-inline-start: -.32rem; top: .65rem; width: .58rem; height: .58rem; border-radius: 50%; background: var(--theme-color, #a85a46); }
+#change-days h2 { margin: 0 0 .35rem; font-size: 1.15rem; }
+#change-days ul { margin: 0; padding: 0; list-style: none; }
+#change-days li { margin: .2rem 0; padding: 0; }
+#change-days li::marker { content: ''; }</style><script src="/js/architecture-log.js" defer></script><script src="/js/changelog.js" defer></script></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2025 - 2026 By Yuuzuki Hanashiro</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.2</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.2</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.7.2"></script><script src="/js/main.js?v=5.7.2"></script><div class="js-pjax"></div><script defer src="/js/language.js?v=1"></script><script defer src="/js/reading.js?v=languages1"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.7.2"></script></div></div></body></html>

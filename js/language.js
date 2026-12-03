@@ -17,6 +17,7 @@
     "归档": ["アーカイブ","Archives","Archives"],
     "标签": ["タグ","Tags","Étiquettes"],
     "分类": ["カテゴリー","Categories","Catégories"],
+    "更新日志": ["更新履歴","Changelog","Journal des mises à jour"],
     "关于": ["紹介","About","À propos"],
     "搜索": ["検索","Search","Recherche"],
     "语言": ["言語","Language","Langue"],

@@ -36,6 +36,7 @@
     "数据加载中": ["読み込み中","Loading search index","Chargement de l’index"],
     "文章索引": ["記事索引","Post index","Index des articles"],
     "全部文章": ["すべての記事","All posts","Tous les articles"],
+    "浏览量:": ["閲覧数：","Views:","Vues :"],
     "发表于": ["投稿日","Published","Publié le"],
     "更新于": ["更新日","Updated","Mis à jour le"],
     "返回首页": ["ホームに戻る","Back to home","Retour à l’accueil"],

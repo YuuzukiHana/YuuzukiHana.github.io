@@ -1,0 +1,61 @@
+{
+  "version": "2026.12.2",
+  "updated_at": "2026-12-11",
+  "notes": "2026.12.2：适配 ChatGPT Windows 客户端 app:// 桌面壳，并新增 Gemini 当前网页版（bard-sidenav / div.blur-bg / input-area-v2）的透明与毛玻璃规则。主画布与外框透明，侧边栏与底部输入框保留半透明毛玻璃。官网再次改版时只需更新 transparent_selectors / custom_css，保存后点「重载 DOM 规则」即可，无需重新打包。",
+  "targets": {
+    "gpt": {
+      "host_patterns": [
+        "chatgpt.com",
+        "chat.openai.com",
+        "app://*"
+      ],
+      "transparent_selectors": [
+        "html",
+        "body",
+        "#root",
+        "#__next",
+        "main",
+        ".bg-surface",
+        "[class*='shell-debug-panel-margins']",
+        "div.bg-token-main-surface-primary",
+        "div.bg-token-sidebar-surface-primary",
+        "header.sticky",
+        "nav[aria-label]"
+      ],
+      "surface_blur_selectors": [
+        "#app-shell-sidebar",
+        "[class*='ComposerSurface']"
+      ],
+      "custom_css": "\n                /* ---- surfaces: make every full-page plate transparent ---- */\n                :root, .dark, .light {\n                    --main-surface-primary: transparent !important;\n                    --main-surface-secondary: rgba(24, 24, 27, 0.45) !important;\n                    --sidebar-surface-primary: rgba(18, 18, 22, 0.55) !important;\n                    --surface: transparent !important;\n                }\n                html, body, #root, #__next, main, .bg-surface,\n                [class*='shell-debug-panel-margins'] {\n                    background-color: transparent !important;\n                    background-image: none !important;\n                }\n\n                /* ---- sidebar: ONE frosted layer only. Nesting the same translucent\n                   colour on aside/#sidebar/nav stacked to ~91% opacity and killed\n                   the glass effect, so the inner nodes are reset to transparent. ---- */\n                aside.app-shell-left-panel,\n                nav[class*='Navigation-'] {\n                    background-color: transparent !important;\n                    -webkit-backdrop-filter: none !important;\n                    backdrop-filter: none !important;\n                }\n                #app-shell-sidebar {\n                    background-color: rgba(16, 18, 22, 0.5) !important;\n                    -webkit-backdrop-filter: blur(14px) saturate(120%) !important;\n                    backdrop-filter: blur(14px) saturate(120%) !important;\n                }\n\n                /* ---- composer: frosted glass instead of an opaque plate ---- */\n                [class*='ComposerSurface'],\n                [class*='ComposerLayoutBody'] {\n                    background-color: rgba(28, 30, 36, 0.62) !important;\n                    -webkit-backdrop-filter: blur(16px) saturate(125%) !important;\n                    backdrop-filter: blur(16px) saturate(125%) !important;\n                }\n            "
+    },
+    "gemini": {
+      "host_patterns": [
+        "gemini.google.com"
+      ],
+      "transparent_selectors": [
+        "html",
+        "body",
+        "chat-app",
+        "bard-sidenav-container",
+        "bard-sidenav-content",
+        ".chat-container",
+        ".conversation-container",
+        "main",
+        "mat-sidenav-container",
+        "mat-sidenav-content",
+        ".input-area-container",
+        "bard-sidenav",
+        "div.blur-bg",
+        "input-area-v2",
+        "input-container"
+      ],
+      "surface_blur_selectors": [
+        "bard-sidenav",
+        "div.blur-bg",
+        "input-area-v2",
+        "input-container"
+      ],
+      "custom_css": "\n                /* ---- Gemini (2026.12 web build): wallpaper stays, chrome gets frosted ---- */\n                :root, body {\n                    --gem-sys-color--surface: transparent !important;\n                    --gem-sys-color--surface-container: rgba(24, 24, 28, 0.48) !important;\n                    --gem-sys-color--surface-container-low: rgba(20, 20, 24, 0.42) !important;\n                    --mat-sidenav-container-background-color: transparent !important;\n                    --mat-sidenav-content-background-color: transparent !important;\n                }\n                html, body, chat-app, main, .chat-container, .conversation-container {\n                    background: transparent !important;\n                    background-color: transparent !important;\n                }\n\n                /* left sidebar was a solid rgb(31,31,31) slab */\n                bard-sidenav {\n                    background-color: rgba(16, 18, 22, 0.55) !important;\n                    -webkit-backdrop-filter: blur(14px) saturate(120%) !important;\n                    backdrop-filter: blur(14px) saturate(120%) !important;\n                }\n\n                /* composer backing plate (90% opaque) + input pill */\n                div.blur-bg {\n                    background-color: rgba(28, 30, 36, 0.62) !important;\n                    -webkit-backdrop-filter: blur(16px) saturate(125%) !important;\n                    backdrop-filter: blur(16px) saturate(125%) !important;\n                }\n                input-area-v2,\n                input-container {\n                    background-color: rgba(30, 32, 38, 0.55) !important;\n                    -webkit-backdrop-filter: blur(12px) saturate(120%) !important;\n                    backdrop-filter: blur(12px) saturate(120%) !important;\n                }\n            "
+    }
+  }
+}

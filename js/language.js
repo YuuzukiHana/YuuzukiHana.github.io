@@ -23,6 +23,11 @@
     "语言": ["言語","Language","Langue"],
     "文章": ["記事","Posts","Articles"],
     "置顶作品": ["注目の作品","Featured works","Œuvres à la une"],
+    "实用组件": ["ツール","Tools","Outils"],
+    "安装与使用": ["導入と使い方","Setup and usage","Installation et utilisation"],
+    "下载 ZIP": ["ZIP をダウンロード","Download ZIP","Télécharger le ZIP"],
+    "下载 Windows 版（ZIP）": ["Windows 版をダウンロード（ZIP）","Download for Windows (ZIP)","Télécharger pour Windows (ZIP)"],
+    "在 GitHub 查看源码": ["GitHub でソースを見る","View source on GitHub","Voir le code sur GitHub"],
     "分类书目": ["分類別書目","Catalogue by category","Catalogue par catégorie"],
     "输入篇名或栏目…": ["作品名・カテゴリーを入力…","Enter a title or category…","Saisir un titre ou une catégorie…"],
     "按篇名或栏目筛选书目": ["作品名・カテゴリーで絞り込み","Filter by title or category","Filtrer par titre ou catégorie"],
@@ -140,6 +145,7 @@
   // Only interface-owned text nodes are registered. Post prose, excerpts,
   // titles and chapter names are never visited.
   const selectors = [
+    '#components-heading', '.component-actions a', '#article-container a[download]', '#article-container a[download] ~ a',
     '.menus_item > a > span', '#search-button .search span', '.site-data .headline',
     '.nav-page-title .site-name span', '#site-title', '#featured-heading', '.book-meta span',
     '.mast-subtitle span', '.author-info-description', '#catalogue-heading', '.catalogue-heading > span',

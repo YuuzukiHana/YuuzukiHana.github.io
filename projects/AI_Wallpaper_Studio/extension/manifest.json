@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "AI Wallpaper Studio Bridge",
+  "version": "1.0.0",
+  "description": "将本地/小红车/Pixiv 壁纸直接注入 ChatGPT 与 Gemini 内部 DOM（非顶层贴图），与桌面控制端实时同步。",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://chat.openai.com/*",
+    "https://gemini.google.com/*",
+    "http://127.0.0.1:23333/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://gemini.google.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}

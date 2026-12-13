@@ -16,6 +16,25 @@
   markCurrentPage()
   window.addEventListener('hashchange', markCurrentPage)
 
+  // Keep Butterfly in charge of the saved preference and both theme controls.
+  const darkmode = document.getElementById('darkmode')
+  if (darkmode) {
+    const toggle = document.createElement('button')
+    toggle.id = 'theme-switch'
+    toggle.type = 'button'
+    toggle.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path class="moon" d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></g></svg>'
+    const sync = () => {
+      toggle.title = darkmode.title
+      toggle.setAttribute('aria-label', darkmode.title)
+      toggle.setAttribute('aria-pressed', String(document.documentElement.dataset.theme === 'dark'))
+    }
+    toggle.addEventListener('click', () => darkmode.click())
+    window.addEventListener('vesperluna-language', sync)
+    new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    sync()
+    document.querySelector('#nav #menus')?.before(toggle)
+  }
+
   const searchTrigger = document.querySelector('#search-button > .search')
   if (searchTrigger) {
     searchTrigger.setAttribute('role', 'button')

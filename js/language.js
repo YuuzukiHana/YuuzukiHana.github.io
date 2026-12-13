@@ -17,7 +17,7 @@
     "归档": ["アーカイブ","Archives","Archives"],
     "标签": ["タグ","Tags","Étiquettes"],
     "分类": ["カテゴリー","Categories","Catégories"],
-    "更新日志": ["更新履歴","Changelog","Journal des mises à jour"],
+    "更新日志": ["更新履歴","Changelog","Mises à jour"],
     "关于": ["紹介","About","À propos"],
     "搜索": ["検索","Search","Recherche"],
     "语言": ["言語","Language","Langue"],
@@ -185,7 +185,10 @@
     option.lang = code
     select.add(option)
   }
-  document.querySelector('#nav #menus')?.before(select)
+  const locale = document.createElement('div')
+  locale.className = 'language-control'
+  locale.append(select)
+  document.querySelector('#nav #menus')?.before(locale)
   const title = document.title
   function render() {
     select.value = language

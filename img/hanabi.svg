@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-18 -18 36 36" fill="none" stroke="#c65449" stroke-width="1" stroke-linecap="round">
+  <g id="spray">
+    <path d="M0-4V-17M3-3l7.5-7.5M1.8-4.3l2-4.9M4.3-1.8l5.8-2.4"/>
+    <circle cx="5" cy="-12" r=".6"/><circle cx="14" cy="-6" r=".45"/>
+  </g>
+  <use href="#spray" transform="rotate(90)"/><use href="#spray" transform="rotate(180)"/><use href="#spray" transform="rotate(270)"/>
+  <circle r="1.15" fill="#c65449"/>
+</svg>

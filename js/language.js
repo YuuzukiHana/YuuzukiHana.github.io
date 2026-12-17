@@ -21,6 +21,7 @@
     "关于": ["紹介","About","À propos"],
     "搜索": ["検索","Search","Recherche"],
     "语言": ["言語","Language","Langue"],
+    "正文语言": ["本文の言語","Text language","Langue du texte"],
     "文章": ["記事","Posts","Articles"],
     "置顶作品": ["注目の作品","Featured works","Œuvres à la une"],
     "实用组件": ["ツール","Tools","Outils"],
@@ -145,6 +146,7 @@
   // Only interface-owned text nodes are registered. Post prose, excerpts,
   // titles and chapter names are never visited.
   const selectors = [
+    '.novel-language-label',
     '#components-heading', '.component-actions a', '#article-container a[download]', '#article-container a[download] ~ a',
     '.menus_item > a > span', '#search-button .search span', '.site-data .headline',
     '.nav-page-title .site-name span', '#site-title', '#featured-heading', '.book-meta span',

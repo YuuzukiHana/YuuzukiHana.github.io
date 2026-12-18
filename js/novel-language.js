@@ -17,6 +17,8 @@
   select.value = language
 
   let activeHeadings = []
+  let tocLinksMap = new Map()
+  let lastActiveId = ''
 
   function decode(value) {
     try { return decodeURI(value) } catch { return value }
@@ -27,25 +29,39 @@
     return (Number.isFinite(size) ? size : 80) + 18
   }
 
-  // Keep the chapter outline in step with the language shown in the article.
-  function updateTocHighlight() {
-    const links = document.querySelectorAll('#card-toc .toc-content .toc-link')
-    if (!activeHeadings.length || !links.length) return
+  function setActiveToc(id) {
+    const decoded = decode(id)
+    if (decoded === lastActiveId) return
+    if (lastActiveId && tocLinksMap.has(lastActiveId)) {
+      tocLinksMap.get(lastActiveId).classList.remove('active')
+    }
+    lastActiveId = decoded
+    if (decoded && tocLinksMap.has(decoded)) {
+      tocLinksMap.get(decoded).classList.add('active')
+    }
+  }
 
-    let current = ''
-    const top = tocOffset()
-    for (const heading of activeHeadings) {
-      if (heading.getBoundingClientRect().top > top) break
-      current = heading.id
-    }
+  // Binary search on active headings avoids full O(N) layout scans on huge novels.
+  function updateTocHighlight() {
+    if (!activeHeadings.length || !tocLinksMap.size) return
     if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
-      current = activeHeadings[activeHeadings.length - 1].id
+      setActiveToc(activeHeadings[activeHeadings.length - 1].id)
+      return
     }
-    const currentId = decode(current)
-    for (const link of links) {
-      const href = link.getAttribute('href') || ''
-      link.classList.toggle('active', Boolean(current) && decode(href.replace(/^#/, '')) === currentId)
+    const top = tocOffset()
+    let lo = 0
+    let hi = activeHeadings.length - 1
+    let idx = -1
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1
+      if (activeHeadings[mid].getBoundingClientRect().top <= top) {
+        idx = mid
+        lo = mid + 1
+      } else {
+        hi = mid - 1
+      }
     }
+    setActiveToc(idx >= 0 ? activeHeadings[idx].id : '')
   }
 
   let frame = 0
@@ -57,7 +73,7 @@
     })
   }
   window.addEventListener('scroll', scheduleTocHighlight, { passive: true })
-  window.addEventListener('resize', scheduleTocHighlight)
+  window.addEventListener('resize', scheduleTocHighlight, { passive: true })
 
   function updateToc(root, nextLanguage) {
     const toc = document.querySelector('#card-toc .toc-content')
@@ -67,6 +83,24 @@
     if (!template) return
     toc.innerHTML = template.innerHTML
     toc.dataset.novelToc = nextLanguage
+    tocLinksMap = new Map()
+    lastActiveId = ''
+    for (const link of toc.querySelectorAll('.toc-link')) {
+      const href = link.getAttribute('href') || ''
+      const key = decode(href.replace(/^#/, ''))
+      if (key) tocLinksMap.set(key, link)
+    }
+  }
+
+  // Lazily hydrate inert <template data-novel-body="..."> only when selected.
+  function hydrateLanguage(root, section) {
+    if (section.childElementCount > 0) return
+    const lang = section.dataset.novelLanguage
+    const tpl = Array.from(root.querySelectorAll('template[data-novel-body]'))
+      .find(item => item.dataset.novelBody === lang)
+    if (!tpl) return
+    section.append(tpl.content.cloneNode(true))
+    tpl.remove()
   }
 
   function sync() {
@@ -79,6 +113,7 @@
       sections.find(section => section.dataset.novelLanguage === defaultLanguage) ||
       sections[0]
     language = active.dataset.novelLanguage
+    hydrateLanguage(root, active)
     for (const section of sections) section.hidden = section !== active
     select.value = language
 

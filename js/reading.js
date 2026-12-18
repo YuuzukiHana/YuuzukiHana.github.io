@@ -16,6 +16,40 @@
   markCurrentPage()
   window.addEventListener('hashchange', markCurrentPage)
 
+  // Subtle scroll elevation on the frosted editorial header.
+  const pageHeader = document.getElementById('page-header')
+  if (pageHeader) {
+    let scrolled = false
+    const syncScroll = () => {
+      const next = window.scrollY > 18
+      if (next === scrolled) return
+      scrolled = next
+      pageHeader.classList.toggle('is-scrolled', scrolled)
+    }
+    syncScroll()
+    window.addEventListener('scroll', syncScroll, { passive: true })
+  }
+
+  // Smooth GPU-only scroll reveals (no blur repaints, respects reduced motion).
+  const revealNodes = document.querySelectorAll('.reveal')
+  if (revealNodes.length && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.documentElement.classList.add('js-reveal')
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        entry.target.classList.add('is-visible')
+        observer.unobserve(entry.target)
+      }
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.04 })
+    for (const node of revealNodes) {
+      if (node.getBoundingClientRect().top < window.innerHeight * 0.94) {
+        node.classList.add('is-visible')
+      } else {
+        observer.observe(node)
+      }
+    }
+  }
+
   // Keep Butterfly in charge of the saved preference and both theme controls.
   const darkmode = document.getElementById('darkmode')
   if (darkmode) {
@@ -122,17 +156,17 @@
     const matches = new Set()
     for (const { details, heading, items } of shelves) {
       const name = normalize(heading.textContent)
-      let count = 0
+      let countVal = 0
       for (const { item, title, url } of items) {
         const visible = !query || name.includes(query) || title.includes(query)
         item.hidden = !visible
         if (visible) {
-          count++
+          countVal++
           matches.add(url)
         }
       }
-      details.hidden = count === 0
-      if (query) details.open = count > 0
+      details.hidden = countVal === 0
+      if (query) details.open = countVal > 0
       else if (openBeforeSearch) details.open = openBeforeSearch.has(details)
     }
     if (!query) openBeforeSearch = null

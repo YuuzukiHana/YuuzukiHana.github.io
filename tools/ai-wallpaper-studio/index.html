@@ -1,13 +1,13 @@
-<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>AI Wallpaper Studio | VesperLuna</title><meta name="author" content="Yuuzuki Hanashiro"><meta name="copyright" content="Yuuzuki Hanashiro"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="在 Windows 上为 ChatGPT 和 Gemini 换上图片或循环视频壁纸，并实时调整对话文字背后的遮罩。">
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>AI Wallpaper Studio (Ver 1.2) | VesperLuna</title><meta name="author" content="Yuuzuki Hanashiro"><meta name="copyright" content="Yuuzuki Hanashiro"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="Ver 1.2：在 Windows 上为 ChatGPT、Gemini、Antigravity 与 DeepSeek Harness 注入图片或循环视频壁纸，支持分 AI 独立配图、无黑框一键启动客户端与实时视觉精调。">
 <meta property="og:type" content="website">
-<meta property="og:title" content="AI Wallpaper Studio">
+<meta property="og:title" content="AI Wallpaper Studio (Ver 1.2)">
 <meta property="og:url" content="https://yuuzukihana.github.io/tools/ai-wallpaper-studio/index.html">
 <meta property="og:site_name" content="VesperLuna">
-<meta property="og:description" content="在 Windows 上为 ChatGPT 和 Gemini 换上图片或循环视频壁纸，并实时调整对话文字背后的遮罩。">
+<meta property="og:description" content="Ver 1.2：在 Windows 上为 ChatGPT、Gemini、Antigravity 与 DeepSeek Harness 注入图片或循环视频壁纸，支持分 AI 独立配图、无黑框一键启动客户端与实时视觉精调。">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="https://yuuzukihana.github.io/img/display/avatar.webp">
 <meta property="article:published_time" content="2026-12-10T16:00:00.000Z">
-<meta property="article:modified_time" content="2026-12-11T13:37:27.472Z">
+<meta property="article:modified_time" content="2026-12-18T16:00:00.000Z">
 <meta property="article:author" content="Yuuzuki Hanashiro">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:image" content="https://yuuzukihana.github.io/img/display/avatar.webp"><script type="application/ld+json"></script><link rel="shortcut icon" href="/img/display/icon.png"><link rel="canonical" href="https://yuuzukihana.github.io/tools/ai-wallpaper-studio/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.7.2"><link rel="stylesheet" href="/lib/fontawesome/css/all.min.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="/lib/fontawesome/css/all.min.css"></noscript><script>
@@ -185,58 +185,90 @@
   },
   autoDarkmode: false
 }</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
-  title: 'AI Wallpaper Studio',
+  title: 'AI Wallpaper Studio (Ver 1.2)',
   isHighlightShrink: false,
   isToc: false,
   pageType: 'component'
-}</script><link rel="preload" href="/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/cormorant-garamond-latin-500-italic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/css/custom.css?v=yuuzuki5"><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><picture><source type="image/avif" srcset="/img/display/avatar.avif"><img src="/img/display/avatar.webp" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar" decoding="async" width="360" height="360" loading="lazy"/></picture></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">22</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">11</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/#catalogue"><span> 书目</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/changelog/"><span> 更新日志</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><span> 关于</span></a></div></div></div></div><div class="page" id="body-wrap"><header class="not-top-img" id="page-header"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><img class="site-icon" src="/img/moon.svg" alt="Logo" loading='lazy'><span class="site-name">VesperLuna</span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/#catalogue"><span> 书目</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/changelog/"><span> 更新日志</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><span> 关于</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><h1 class="title-seo">AI Wallpaper Studio</h1></header><main class="layout hide-aside" id="content-inner"><div id="page"><h1 class="page-title">AI Wallpaper Studio</h1><article id="article-container"><p>在 Windows 上为 ChatGPT 和 Gemini 换上图片或循环视频壁纸，并实时调整对话文字背后的遮罩。</p><p><a href="/downloads/AI_Wallpaper_Studio-Windows.zip?v=guide-20261211" download>下载 Windows 版（ZIP）</a> · <a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/tree/main/projects/AI_Wallpaper_Studio">在 GitHub 查看源码</a></p><h2 id="安装">安装</h2>
+}</script><link rel="preload" href="/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/cormorant-garamond-latin-500-italic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/css/custom.css?v=yuuzuki5"><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><picture><source type="image/avif" srcset="/img/display/avatar.avif"><img src="/img/display/avatar.webp" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar" decoding="async" width="360" height="360" loading="lazy"/></picture></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">22</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">11</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/#catalogue"><span> 书目</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/changelog/"><span> 更新日志</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><span> 关于</span></a></div></div></div></div><div class="page" id="body-wrap"><header class="not-top-img" id="page-header"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><img class="site-icon" src="/img/moon.svg" alt="Logo" loading='lazy'><span class="site-name">VesperLuna</span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/#catalogue"><span> 书目</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/changelog/"><span> 更新日志</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><span> 关于</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><h1 class="title-seo">AI Wallpaper Studio (Ver 1.2)</h1></header><main class="layout hide-aside" id="content-inner"><div id="page"><h1 class="page-title">AI Wallpaper Studio (Ver 1.2)</h1><article id="article-container"><p>Ver 1.2：在 Windows 上为 ChatGPT、Gemini、Antigravity 与 DeepSeek Harness 注入图片或循环视频壁纸，支持分 AI 独立配图、无黑框一键启动客户端与实时视觉精调。</p><p><a href="/downloads/AI_Wallpaper_Studio-Windows.zip?v=1.2" download>下载 Windows 版（ZIP）</a> · <a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/tree/main/projects/AI_Wallpaper_Studio">在 GitHub 查看源码</a></p><h2 id="核心特性">核心特性</h2>
+<ul>
+<li><strong>内部 DOM 实时注入（非顶层贴图）</strong>：壁纸直接注入目标页面底层 DOM，不遮挡鼠标点击、文字选中、滚轮滚动与输入框焦点，同时自动为侧边栏与输入框保留单层毛玻璃与代码/终端区可读底色。</li>
+<li><strong>四平台六场景全覆盖</strong>：同时支持 <strong>ChatGPT</strong>（网页端 / Windows 客户端）、<strong>Gemini</strong>（网页端 / Edge 独立应用窗口）、<strong>Antigravity</strong>（Windows 客户端）与 <strong>DeepSeek Harness</strong>（本地 <code>127.0.0.1:3080</code> Web UI）。</li>
+<li><strong>控制端无黑框一键启动</strong>：内置独立进程脱离启动器，在客户端卡片上点击 <code>▶ 启动</code> 即可自动完成启动或唤醒前台并注入壁纸，无需维护 <code>.bat</code> / <code>.ps1</code> 脚本，也无黑色命令行窗口残留；<strong>关闭控制端不会关闭已打开的 AI 客户端</strong>。</li>
+<li><strong>分 AI 独立配图</strong>：可统一设置「全局默认壁纸」，也可为 ChatGPT、Gemini、Antigravity、DeepSeek 分别单独指定不同壁纸，并随时一键「恢复跟随全局」。</li>
+<li><strong>多来源与实时精调</strong>：支持本机图片/动态循环视频、小红车（Wallpaper Engine）工坊自动扫描与 Pixiv 原图拉取缓存，内置四组快捷预设与全套实时画面/倍速滑块。</li>
+</ul>
+<h2 id="安装">安装</h2>
 <ol>
 <li>下载 Windows 版 ZIP，将整个压缩包解压到一个可以长期保留、允许写入的文件夹。</li>
-<li>双击 <code>AI_Wallpaper_Studio.exe</code> 启动控制端。使用壁纸期间请保持程序运行，设置和使用记录会保存在同目录的 <code>data</code> 文件夹内。</li>
-<li>在控制端点击「打开扩展目录」。用 Chrome 打开 <code>chrome://extensions</code> 或用 Edge 打开 <code>edge://extensions</code>，开启「开发者模式」，点击「加载已解压的扩展程序」，选择刚才打开的 <code>extension</code> 文件夹。</li>
+<li>双击 <code>AI_Wallpaper_Studio.exe</code> 启动控制端（内置独立应用图标，使用壁纸期间保持运行即可；设置、历史记录与 Pixiv 缓存保存在同目录的 <code>data</code> 文件夹内）。</li>
+<li>若需使用网页端，在控制端顶部点击「打开扩展目录」。用 Chrome 打开 <code>chrome://extensions</code> 或用 Edge 打开 <code>edge://extensions</code>，开启「开发者模式」，点击「加载已解压的扩展程序」，选择打开的 <code>extension</code> 文件夹（扩展 <code>AI Wallpaper Studio Bridge Ver 1.2</code> 同时覆盖 ChatGPT、Gemini 与 DeepSeek Harness 网页端）。</li>
 </ol>
-<h2 id="激活与连接">激活与连接</h2>
-<ol>
-<li>在已安装扩展的浏览器中打开或刷新 ChatGPT 或 Gemini。控制端「选择应用场景」下，对应的「网页端 GPT」或「网页端 Gemini」亮起绿灯，即表示连接成功。激活无需密钥。</li>
-<li>在「本机文件」中点击「选择本机图片或视频壁纸」，选一张图片。在「选择应用场景」中点选目标卡片，再切回对话页面。<strong>蓝框表示已启用，右侧绿点表示已连接。</strong> 可以同时启用多个场景。</li>
-</ol>
+<h2 id="六种场景与接入方式">六种场景与接入方式</h2>
+<p>在控制端「3. 选择应用场景与一键启动」中，<strong>蓝框表示已启用，右侧绿点表示已连接</strong>，可同时启用多个场景。</p>
 <table>
 <thead>
 <tr>
 <th>场景</th>
+<th>接入方式</th>
 <th>打开方式</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>网页端 GPT</td>
-<td>在已启用扩展的 Chrome 或 Edge 中打开 <code>chatgpt.com</code>。</td>
+<td>浏览器扩展</td>
+<td>在已加载扩展的 Chrome / Edge 中打开 <code>chatgpt.com</code> 或 <code>chat.openai.com</code>。</td>
 </tr>
 <tr>
 <td>网页端 Gemini</td>
-<td>在同一浏览器中打开 <code>gemini.google.com</code>，两个站点共用一个扩展。</td>
-</tr>
-<tr>
-<td>客户端 Gemini</td>
-<td>从已加载扩展的 Edge 配置打开 Gemini 应用模式窗口，启用「客户端 Gemini」。</td>
+<td>浏览器扩展</td>
+<td>在同一浏览器中打开 <code>gemini.google.com</code>（已内置修复「上传和工具」弹层展开问题）。</td>
 </tr>
 <tr>
 <td>客户端 GPT</td>
-<td>先按完整手册配置 Windows 客户端的壁纸版启动方式。日常使用时从该入口打开客户端，在控制端启用「客户端 GPT」并点击「注入客户端 (CDP)」。</td>
+<td>一键启动 + CDP (<code>9222</code>)</td>
+<td>直接在控制端卡片点击 <strong><code>▶ 启动</code></strong>；自动读取本机系统代理注入 <code>HTTPS_PROXY</code>（保障 ChatGPT Work 执行器正常连通）并自动完成壁纸注入。</td>
+</tr>
+<tr>
+<td>客户端 Gemini</td>
+<td>Edge 独立应用 + CDP (<code>9223</code>)</td>
+<td>直接点击卡片上的 <strong><code>▶ 启动</code></strong>，以独立 Profile 打开 Edge 应用窗口并自动注入壁纸。</td>
+</tr>
+<tr>
+<td>客户端 Antigravity</td>
+<td>一键启动 + CDP (<code>9224</code>)</td>
+<td>直接点击卡片上的 <strong><code>▶ 启动</code></strong>，自动启用 CDP 注入并适配深浅双色毛玻璃，完整保留右上角最小化/最大化/关闭按钮及终端、编辑器区域可读性。</td>
+</tr>
+<tr>
+<td>DeepSeek Harness</td>
+<td>本地服务 + CDP (<code>9225</code>) / 扩展</td>
+<td>直接点击卡片上的 <strong><code>▶ 启动</code></strong>，自动拉起本地 <code>127.0.0.1:3080</code> 服务（含 V8 编译缓存加速）并打开独立 Edge 应用窗口注入壁纸；也支持浏览器扩展或原生 DSH 插件。</td>
 </tr>
 </tbody>
 </table>
-<p>手册中提到的桌面快捷方式和启动脚本需要在首次配置时创建。下载包中附有完整手册 <code>ai_wallpaper_studio_ai.md</code>，涵盖人工操作与五组可供本地 AI 助手使用的提示词。<a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/blob/main/projects/AI_Wallpaper_Studio/ai_wallpaper_studio_ai.md">在线阅读完整使用手册</a></p>
+<p>下载包中附有维护指南 <code>MAINTENANCE_GUIDE.md</code> 与完整手册 <code>ai_wallpaper_studio_ai.md</code>（含人工排障步骤与五组可供本地 AI 助手使用的提示词）。<a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/blob/main/projects/AI_Wallpaper_Studio/ai_wallpaper_studio_ai.md">在线阅读完整使用手册</a></p>
 <h2 id="使用说明">使用说明</h2>
 <ul>
-<li><strong>更换来源。</strong> 在「本机文件」中选择图片、GIF、MP4 或 WebM。在「小红车」中点击「扫描」，即可从 Wallpaper Engine 工坊选择图片或视频；自定义 Steam 库可手动填写工坊目录。灰色的 <code>.pkg</code> 场景包无法直接播放。</li>
-<li><strong>使用 Pixiv 作品。</strong> 在「Pixiv」中输入公开作品的 ID 或链接，点击「拉取并缓存原图」。缓存完成后可在控制端预览。</li>
-<li><strong>让文字更清楚。</strong> 先在「实时效果预览」中观察对话文字，再提高「文字可读暗度遮罩」或降低「壁纸透明度」。图片边缘被裁掉时，将「适配比例」切换为「完整居中」。视频还可以调节倍速或暂停。</li>
-<li><strong>切换与关闭。</strong> 点击「使用过的壁纸」中的缩略图可重新应用。关闭某个场景只影响该场景，点击「关闭壁纸」可清除当前壁纸。</li>
+<li><strong>分 AI 单独配图</strong>：在左侧顶部目标栏选择「全局默认」或具体某个 AI（ChatGPT / Gemini / Antigravity / DeepSeek），或直接点击场景卡片底部的「配图 / 单独配图」为其设置专属壁纸；需要还原时点「恢复跟随全局」。</li>
+<li><strong>三种壁纸来源</strong>：
+<ul>
+<li><strong>本机文件</strong>：支持 <code>.jpg / .png / .webp / .gif / .bmp</code> 与 <code>.mp4 / .webm / .mkv / .mov</code> 无缝循环视频，可通过文件对话框选择或直接粘贴绝对路径载入。</li>
+<li><strong>小红车（Wallpaper Engine）</strong>：点击「扫描」自动解析 Steam 库配置读取 <code>431960</code> 工坊目录中的图片与视频壁纸，也支持手动填入自定义工坊路径；专有 <code>.pkg</code> 场景包无法直接解码，会标灰提示。</li>
+<li><strong>Pixiv</strong>：输入公开作品的 ID 或链接（国内网络可在下方填写本地代理如 <code>http://127.0.0.1:7890</code>），点击「拉取并缓存原图」，后端自动附带 <code>Referer</code> 拉取并本地缓存。</li>
+</ul>
+</li>
+<li><strong>实时预览与画面调节</strong>：
+<ul>
+<li>内置 <strong>原色通透 / 暗调护眼 / 二次元鲜明 / 柔和雾面</strong> 四组快捷预设及「重置参数」；</li>
+<li>支持实时调节壁纸透明度、文字可读暗度遮罩、亮度、对比度、饱和度、色相偏移、背景模糊、适配比例（铺满裁剪 / 完整居中 / 拉伸填充）、缩放比例（0.8×–2.0×）、视频倍速（0.25×–3.0×）及暂停/继续，改动通过本地 WebSocket 毫秒级同步到所有已连接窗口。</li>
+</ul>
+</li>
+<li><strong>历史记录与关闭</strong>：点击「使用过的壁纸」缩略图可快速重新应用（最多保留 40 条，支持单条删除）；点击场景卡片可单独开关该场景，点击「关闭全局壁纸」可清空全局默认壁纸。</li>
 </ul>
 <h2 id="常见问题">常见问题</h2>
 <ul>
-<li><strong>场景一直没有绿点。</strong> 保持控制端运行，在当前浏览器的扩展页确认「AI Wallpaper Studio Bridge」已启用，然后刷新对话页面。Gemini 应用窗口也需要使用装有扩展的浏览器配置。</li>
-<li><strong>有绿点，背景仍是纯色。</strong> 先确认目标卡片有蓝框，且「实时效果预览」显示了所选壁纸。若网站改版后仍有底色遮挡，可按手册更新程序目录中的 <code>config/selectors.json</code>，然后点击「重载 DOM 规则」。</li>
-<li><strong>模糊调为零，画面仍不清晰。</strong> 先比较原图与控制端预览的清晰度，确认载入的是原图或原视频。若只有对话页面发糊，再按手册检查页面的模糊滤镜。</li>
+<li><strong>场景一直没有绿点</strong>：保持 <code>AI_Wallpaper_Studio.exe</code> 运行。网页端请检查扩展页中 <code>AI Wallpaper Studio Bridge</code> 是否已启用并刷新页面；四个桌面客户端请直接点击卡片上的 <strong><code>▶ 启动</code></strong>，或点右上角「注入客户端 (CDP)」重试。</li>
+<li><strong>有绿点，背景仍是纯色</strong>：先确认目标卡片有蓝框，且「实时效果预览」已显示壁纸。若官网或客户端更新导致新增不透明底板，按手册修改程序同目录的 <code>config/selectors.json</code>，点击顶部「重载 DOM 规则」即可热更新，无需重启或重新打包 EXE。</li>
+<li><strong>关闭控制端后客户端会退出吗</strong>：不会。所有通过 <code>▶ 启动</code> 拉起的客户端均与控制端进程完全脱离，但如需切换壁纸或调参仍需保持控制端运行。</li>
+<li><strong>模糊调为零，画面仍不清晰</strong>：先对比原图与控制端预览，确认载入的是原图或原视频而非低分辨率缩略图；若仅目标页面发糊，按手册排查页面自身的 <code>backdrop-filter</code> 规则即可。</li>
 </ul></article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://yuuzukihana.github.io">Yuuzuki Hanashiro</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://yuuzukihana.github.io/tools/ai-wallpaper-studio/index.html">https://yuuzukihana.github.io/tools/ai-wallpaper-studio/index.html</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://yuuzukihana.github.io" target="_blank">VesperLuna</a>！</span></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2025 - 2026 By Yuuzuki Hanashiro</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.2</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.2</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.7.2"></script><script src="/js/main.js?v=5.7.2"></script><div class="js-pjax"></div><script defer src="/js/language.js?v=yuuzuki4"></script><script defer src="/js/reading.js?v=yuuzuki4"></script><script defer src="/js/novel-language.js?v=yuuzuki4"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.7.2"></script></div></div></body></html>

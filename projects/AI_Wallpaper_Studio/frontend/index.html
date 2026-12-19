@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Wallpaper Studio — GPT &amp; Gemini 内部壁纸引擎</title>
+  <title>AI Wallpaper Studio — GPT / Gemini / Antigravity / DSH 内部壁纸引擎</title>
+  <link rel="icon" type="image/png" href="/assets/app.png" />
   <style>
     :root {
       --bg-grad-1: #0f172a;
@@ -356,9 +357,8 @@
       background: rgba(15, 23, 42, 0.45);
       border: 1px solid var(--card-border);
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      flex-direction: column;
+      gap: 8px;
       cursor: pointer;
       transition: border-color 0.16s ease, background 0.16s ease;
     }
@@ -366,6 +366,152 @@
     .scene-card.active {
       border-color: var(--accent);
       background: rgba(56, 189, 248, 0.14);
+    }
+
+    .scene-card.editing {
+      box-shadow: 0 0 0 1px var(--accent-2), 0 0 14px rgba(167, 139, 250, 0.25);
+    }
+
+    .scene-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .scene-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 11px;
+    }
+
+    .scene-wp-label {
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 175px;
+    }
+
+    .scene-wp-label.custom {
+      color: #c4b5fd;
+      font-weight: 600;
+    }
+
+    .scene-card-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .scene-pick-btn {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.07);
+      color: #e2e8f0;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .scene-pick-btn:hover {
+      background: rgba(167, 139, 250, 0.28);
+      border-color: var(--accent-2);
+    }
+
+    .scene-launch-btn {
+      border: none;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.9), rgba(167, 139, 250, 0.9));
+      color: #0f172a;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .scene-launch-btn:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .scene-launch-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+      transform: none;
+    }
+
+    /* Per-AI wallpaper target selector */
+    .target-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .target-pill {
+      position: relative;
+      border: 1px solid var(--card-border);
+      background: rgba(15, 23, 42, 0.55);
+      color: var(--text-muted);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+
+    .target-pill:hover {
+      color: var(--text-main);
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+
+    .target-pill.active {
+      border-color: transparent;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #0f172a;
+    }
+
+    .target-custom-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--warn);
+      display: none;
+    }
+
+    .target-pill.has-custom .target-custom-dot {
+      display: inline-block;
+    }
+
+    .target-pill.active .target-custom-dot {
+      background: #0f172a;
+    }
+
+    .target-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 12px;
+      color: #cbd5e1;
     }
 
     .scene-info h4 { font-size: 13px; font-weight: 700; }
@@ -421,7 +567,7 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <div class="brand-badge">AW</div>
+        <div class="brand-badge" style="padding:0; background:transparent; box-shadow:none; overflow:hidden;"><img src="/assets/app.png" alt="AW" style="width:38px; height:38px; display:block;" /></div>
         <div>
           <h1>AI Wallpaper Studio</h1>
           <p>单页控制端 · 内部 DOM 实时注入（非贴图覆盖层）</p>
@@ -439,8 +585,21 @@
       <!-- LEFT: Source & History -->
       <section class="card">
         <div class="card-title">
-          <span>1. 选择壁纸来源</span>
-          <span class="hint">支持图片 / GIF / MP4 / WebM</span>
+          <span>1. 选择配置对象与壁纸来源</span>
+          <span class="hint">可分 AI 单独设图</span>
+        </div>
+
+        <div class="target-bar" id="targetBar">
+          <button class="target-pill active" data-target="all" onclick="selectTarget('all')">全局默认</button>
+          <button class="target-pill" data-target="gpt" onclick="selectTarget('gpt')"><span class="target-custom-dot"></span>ChatGPT</button>
+          <button class="target-pill" data-target="gemini" onclick="selectTarget('gemini')"><span class="target-custom-dot"></span>Gemini</button>
+          <button class="target-pill" data-target="antigravity" onclick="selectTarget('antigravity')"><span class="target-custom-dot"></span>Antigravity</button>
+          <button class="target-pill" data-target="dsh" onclick="selectTarget('dsh')"><span class="target-custom-dot"></span>DeepSeek</button>
+        </div>
+
+        <div class="target-banner">
+          <span id="targetBannerText">当前修改：全部 AI（全局默认壁纸）</span>
+          <button class="btn small" id="btnResetTarget" style="display:none; padding:4px 8px; font-size:11px;" onclick="clearWallpaper()">恢复跟随全局</button>
         </div>
 
         <div class="tabs">
@@ -456,7 +615,7 @@
             <input id="localPathInput" type="text" placeholder="或粘贴本机文件绝对路径..." />
             <button class="btn small" onclick="applyLocalPath()">载入</button>
           </div>
-          <p class="hint">选中的壁纸会通过本地服务直传到 GPT/Gemini 内部，支持动态 MP4/WebM 视频无缝循环。</p>
+          <p class="hint">选中的壁纸会通过本地服务直传到 GPT / Gemini / Antigravity / DeepSeek Harness 内部，支持动态 MP4/WebM 视频无缝循环。</p>
         </div>
 
         <!-- Wallpaper Engine -->
@@ -479,7 +638,7 @@
 
         <div class="card-title" style="margin-top:6px;">
           <span>使用过的壁纸</span>
-          <button class="btn small" onclick="clearWallpaper()">关闭壁纸</button>
+          <button class="btn small" id="btnClearWp" onclick="clearWallpaper()">关闭全局壁纸</button>
         </div>
         <div id="historyGrid" class="wp-grid"></div>
       </section>
@@ -499,43 +658,105 @@
               <div class="bubble user">帮我把这套壁纸直接接入到页面内部，不要挡住鼠标点击。</div>
               <div class="bubble">已通过内部 DOM 层与动态样式规则注入，所有按钮、文字复制与滚动均保持原生交互体验。</div>
             </div>
-            <div class="mock-input">向 ChatGPT / Gemini 发送消息...</div>
+            <div class="mock-input" id="mockInput">向 ChatGPT / Gemini / Antigravity / DSH 发送消息...</div>
           </div>
         </div>
 
         <div class="card-title">
-          <span>3. 选择应用场景（多选实时生效）</span>
-          <span class="hint">绿灯表示已检测到页面接入</span>
+          <span>3. 选择应用场景与一键启动（无命令行窗口）</span>
+          <span class="hint">绿灯表示已接入 · 点「启动」自动开壁纸版</span>
         </div>
 
         <div class="scene-grid">
           <div class="scene-card" id="scene-web_gpt" onclick="toggleScene('web_gpt')">
-            <div class="scene-info">
-              <h4>网页端 GPT</h4>
-              <span>chatgpt.com · 浏览器扩展注入</span>
+            <div class="scene-card-top">
+              <div class="scene-info">
+                <h4>网页端 GPT</h4>
+                <span>chatgpt.com · 浏览器扩展注入</span>
+              </div>
+              <span class="dot" id="dot-web_gpt"></span>
             </div>
-            <span class="dot" id="dot-web_gpt"></span>
+            <div class="scene-card-foot">
+              <span class="scene-wp-label" id="wp-label-web_gpt">未设置壁纸</span>
+              <button class="scene-pick-btn" onclick="event.stopPropagation(); selectTarget('gpt')">单独配图</button>
+            </div>
           </div>
           <div class="scene-card" id="scene-web_gemini" onclick="toggleScene('web_gemini')">
-            <div class="scene-info">
-              <h4>网页端 Gemini</h4>
-              <span>gemini.google.com · 浏览器扩展注入</span>
+            <div class="scene-card-top">
+              <div class="scene-info">
+                <h4>网页端 Gemini</h4>
+                <span>gemini.google.com · 浏览器扩展注入</span>
+              </div>
+              <span class="dot" id="dot-web_gemini"></span>
             </div>
-            <span class="dot" id="dot-web_gemini"></span>
+            <div class="scene-card-foot">
+              <span class="scene-wp-label" id="wp-label-web_gemini">未设置壁纸</span>
+              <button class="scene-pick-btn" onclick="event.stopPropagation(); selectTarget('gemini')">单独配图</button>
+            </div>
           </div>
           <div class="scene-card" id="scene-desktop_gpt" onclick="toggleScene('desktop_gpt')">
-            <div class="scene-info">
-              <h4>客户端 GPT</h4>
-              <span>Windows Electron · CDP 内部注入</span>
+            <div class="scene-card-top">
+              <div class="scene-info">
+                <h4>客户端 GPT</h4>
+                <span>Windows Electron · Work 代理 + CDP 9222</span>
+              </div>
+              <span class="dot" id="dot-desktop_gpt"></span>
             </div>
-            <span class="dot" id="dot-desktop_gpt"></span>
+            <div class="scene-card-foot">
+              <span class="scene-wp-label" id="wp-label-desktop_gpt">未设置壁纸</span>
+              <div class="scene-card-actions">
+                <button class="scene-launch-btn" id="launch-gpt" onclick="event.stopPropagation(); launchClient('gpt', this)">▶ 启动</button>
+                <button class="scene-pick-btn" onclick="event.stopPropagation(); selectTarget('gpt')">配图</button>
+              </div>
+            </div>
           </div>
           <div class="scene-card" id="scene-desktop_gemini" onclick="toggleScene('desktop_gemini')">
-            <div class="scene-info">
-              <h4>客户端 Gemini</h4>
-              <span>Edge/Chrome PWA · 扩展/CDP 注入</span>
+            <div class="scene-card-top">
+              <div class="scene-info">
+                <h4>客户端 Gemini</h4>
+                <span>Edge 独立应用窗口 · CDP 9223</span>
+              </div>
+              <span class="dot" id="dot-desktop_gemini"></span>
             </div>
-            <span class="dot" id="dot-desktop_gemini"></span>
+            <div class="scene-card-foot">
+              <span class="scene-wp-label" id="wp-label-desktop_gemini">未设置壁纸</span>
+              <div class="scene-card-actions">
+                <button class="scene-launch-btn" id="launch-gemini" onclick="event.stopPropagation(); launchClient('gemini', this)">▶ 启动</button>
+                <button class="scene-pick-btn" onclick="event.stopPropagation(); selectTarget('gemini')">配图</button>
+              </div>
+            </div>
+          </div>
+          <div class="scene-card" id="scene-desktop_antigravity" onclick="toggleScene('desktop_antigravity')">
+            <div class="scene-card-top">
+              <div class="scene-info">
+                <h4>客户端 Antigravity</h4>
+                <span>Windows Electron · CDP 9224</span>
+              </div>
+              <span class="dot" id="dot-desktop_antigravity"></span>
+            </div>
+            <div class="scene-card-foot">
+              <span class="scene-wp-label" id="wp-label-desktop_antigravity">未设置壁纸</span>
+              <div class="scene-card-actions">
+                <button class="scene-launch-btn" id="launch-antigravity" onclick="event.stopPropagation(); launchClient('antigravity', this)">▶ 启动</button>
+                <button class="scene-pick-btn" onclick="event.stopPropagation(); selectTarget('antigravity')">配图</button>
+              </div>
+            </div>
+          </div>
+          <div class="scene-card" id="scene-desktop_dsh" onclick="toggleScene('desktop_dsh')">
+            <div class="scene-card-top">
+              <div class="scene-info">
+                <h4>DeepSeek Harness</h4>
+                <span>127.0.0.1:3080 · 本地服务 + CDP 9225</span>
+              </div>
+              <span class="dot" id="dot-desktop_dsh"></span>
+            </div>
+            <div class="scene-card-foot">
+              <span class="scene-wp-label" id="wp-label-desktop_dsh">未设置壁纸</span>
+              <div class="scene-card-actions">
+                <button class="scene-launch-btn" id="launch-dsh" onclick="event.stopPropagation(); launchClient('dsh', this)">▶ 启动</button>
+                <button class="scene-pick-btn" onclick="event.stopPropagation(); selectTarget('dsh')">配图</button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -620,13 +841,45 @@
   <script>
     let state = { settings: {}, history: [], connected: [] };
     let previewKey = "";
+    let currentTarget = "all";
+
+    const TARGET_LABELS = {
+      all: "全部 AI（全局默认）",
+      gpt: "ChatGPT",
+      gemini: "Gemini",
+      antigravity: "Antigravity",
+      dsh: "DeepSeek Harness",
+    };
+
+    const SCENE_TO_TARGET = {
+      web_gpt: "gpt",
+      desktop_gpt: "gpt",
+      web_gemini: "gemini",
+      desktop_gemini: "gemini",
+      desktop_antigravity: "antigravity",
+      desktop_dsh: "dsh",
+    };
+
+    function getEffectiveWallpaper(target) {
+      const s = state.settings || {};
+      const tw = s.target_wallpapers || {};
+      if (target && target !== "all" && tw[target] && tw[target].media_url) {
+        return { wp: tw[target], isCustom: true };
+      }
+      return { wp: s.active_wallpaper || null, isCustom: false };
+    }
+
+    function selectTarget(target) {
+      currentTarget = TARGET_LABELS[target] ? target : "all";
+      renderAll();
+    }
 
     function toast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 4200);
     }
 
     function switchTab(name, btn) {
@@ -655,13 +908,64 @@
     function renderAll() {
       const s = state.settings || {};
       const scenes = s.scenes || {};
+      const tw = s.target_wallpapers || {};
       const connected = new Set(state.connected || []);
 
-      ["web_gpt", "web_gemini", "desktop_gpt", "desktop_gemini"].forEach(k => {
+      // Update per-AI target pills & banner
+      document.querySelectorAll("#targetBar .target-pill").forEach(btn => {
+        const t = btn.getAttribute("data-target");
+        btn.classList.toggle("active", t === currentTarget);
+        btn.classList.toggle("has-custom", Boolean(t !== "all" && tw[t] && tw[t].media_url));
+      });
+      const { wp: curWp, isCustom: curIsCustom } = getEffectiveWallpaper(currentTarget);
+      const bannerText = document.getElementById("targetBannerText");
+      const btnResetTarget = document.getElementById("btnResetTarget");
+      const btnClearWp = document.getElementById("btnClearWp");
+      if (currentTarget === "all") {
+        bannerText.textContent = "当前配置：全部 AI（未单独配图的 AI 将使用此壁纸）";
+        btnResetTarget.style.display = "none";
+        btnClearWp.style.display = "inline-block";
+        btnClearWp.textContent = "关闭全局壁纸";
+      } else {
+        bannerText.textContent = curIsCustom
+          ? `当前配置：${TARGET_LABELS[currentTarget]}（已启用独立壁纸）`
+          : `当前配置：${TARGET_LABELS[currentTarget]}（当前跟随全局默认）`;
+        btnResetTarget.style.display = curIsCustom ? "inline-block" : "none";
+        btnClearWp.style.display = curIsCustom ? "inline-block" : "none";
+        btnClearWp.textContent = "恢复跟随全局";
+      }
+
+      const mockInput = document.getElementById("mockInput");
+      if (mockInput) {
+        mockInput.textContent = currentTarget === "all"
+          ? "向 ChatGPT / Gemini / Antigravity / DSH 发送消息..."
+          : `向 ${TARGET_LABELS[currentTarget]} 发送消息...`;
+      }
+
+      ["web_gpt", "web_gemini", "desktop_gpt", "desktop_gemini", "desktop_antigravity", "desktop_dsh"].forEach(k => {
         const card = document.getElementById("scene-" + k);
         const dot = document.getElementById("dot-" + k);
+        const wpLabel = document.getElementById("wp-label-" + k);
+        if (!card || !dot) return;
+        const aiTarget = SCENE_TO_TARGET[k];
         card.classList.toggle("active", Boolean(scenes[k]));
+        card.classList.toggle("editing", currentTarget !== "all" && currentTarget === aiTarget);
         dot.classList.toggle("online", connected.has(k));
+        if (wpLabel) {
+          const eff = getEffectiveWallpaper(aiTarget);
+          if (!eff.wp) {
+            wpLabel.textContent = "未设置壁纸";
+            wpLabel.classList.remove("custom");
+          } else if (eff.isCustom) {
+            wpLabel.textContent = `独立: ${eff.wp.title}`;
+            wpLabel.title = `独立壁纸: ${eff.wp.title}`;
+            wpLabel.classList.add("custom");
+          } else {
+            wpLabel.textContent = `默认: ${eff.wp.title}`;
+            wpLabel.title = `跟随全局默认: ${eff.wp.title}`;
+            wpLabel.classList.remove("custom");
+          }
+        }
       });
 
       const wsDot = document.getElementById("wsDot");
@@ -703,20 +1007,23 @@
 
     function renderPreview() {
       const s = state.settings || {};
-      const wp = s.active_wallpaper;
+      const { wp, isCustom } = getEffectiveWallpaper(currentTarget);
       const host = document.getElementById("previewMediaHost");
       const scrim = document.getElementById("previewScrim");
       const label = document.getElementById("activeWpName");
+      const prefix = currentTarget === "all"
+        ? "全局默认"
+        : `${TARGET_LABELS[currentTarget]} · ${isCustom ? "独立壁纸" : "跟随全局"}`;
 
       if (!wp || !wp.media_url) {
         host.innerHTML = "";
         previewKey = "";
-        label.textContent = "当前未选择壁纸";
+        label.textContent = `${prefix} · 当前未选择壁纸`;
         scrim.style.backgroundColor = "transparent";
         return;
       }
 
-      label.textContent = `${wp.source_label || wp.source} · ${wp.title}`;
+      label.textContent = `${prefix} · ${wp.source_label || wp.source} · ${wp.title}`;
       const key = `${wp.media_type}|${wp.media_url}`;
       let el = host.firstElementChild;
       if (previewKey !== key || !el) {
@@ -753,7 +1060,7 @@
 
     function renderHistory() {
       const grid = document.getElementById("historyGrid");
-      const activeId = state.settings?.active_wallpaper?.id;
+      const activeId = getEffectiveWallpaper(currentTarget).wp?.id;
       const items = state.history || [];
       if (!items.length) {
         grid.innerHTML = `<div class="hint" style="grid-column:1/-1;">暂无历史记录，从上方选择一张壁纸开始吧。</div>`;
@@ -832,10 +1139,13 @@
     }
 
     async function pickLocalFile() {
-      const res = await api("/api/wallpaper/local/pick", { method: "POST" });
+      const res = await api("/api/wallpaper/local/pick", {
+        method: "POST",
+        body: JSON.stringify({ target: currentTarget })
+      });
       if (res.ok) {
         await loadState();
-        toast("已载入本机壁纸");
+        toast(currentTarget === "all" ? "已载入全局本机壁纸" : `已为 ${TARGET_LABELS[currentTarget]} 设置独立壁纸`);
       } else if (res.error) {
         toast(res.error);
       }
@@ -844,10 +1154,13 @@
     async function applyLocalPath() {
       const path = document.getElementById("localPathInput").value.trim();
       if (!path) return toast("请输入文件路径");
-      const res = await api("/api/wallpaper/local", { method: "POST", body: JSON.stringify({ path }) });
+      const res = await api("/api/wallpaper/local", {
+        method: "POST",
+        body: JSON.stringify({ path, target: currentTarget })
+      });
       if (res.ok) {
         await loadState();
-        toast("已载入本机壁纸");
+        toast(currentTarget === "all" ? "已载入全局本机壁纸" : `已为 ${TARGET_LABELS[currentTarget]} 设置独立壁纸`);
       } else {
         toast(res.error || "载入失败");
       }
@@ -872,10 +1185,13 @@
 
     async function applyWE(encoded) {
       const item = JSON.parse(decodeURIComponent(encoded));
+      item.target = currentTarget;
       const res = await api("/api/wallpaper/we/select", { method: "POST", body: JSON.stringify(item) });
       if (res.ok) {
         await loadState();
-        toast("已应用小红车壁纸：" + item.title);
+        toast(currentTarget === "all"
+          ? "已应用全局小红车壁纸：" + item.title
+          : `已为 ${TARGET_LABELS[currentTarget]} 应用独立壁纸：` + item.title);
       }
     }
 
@@ -886,21 +1202,28 @@
       toast("正在拉取 Pixiv 原图...");
       const res = await api("/api/wallpaper/pixiv/fetch", {
         method: "POST",
-        body: JSON.stringify({ query, proxy })
+        body: JSON.stringify({ query, proxy, target: currentTarget })
       });
       if (res.ok) {
         await loadState();
-        toast("Pixiv 壁纸已缓存并应用");
+        toast(currentTarget === "all"
+          ? "Pixiv 壁纸已缓存并应用到全局"
+          : `Pixiv 壁纸已缓存并应用到 ${TARGET_LABELS[currentTarget]}`);
       } else {
         toast(res.error || "拉取失败，请检查代理或作品 ID");
       }
     }
 
     async function selectHistory(id) {
-      const res = await api("/api/history/select", { method: "POST", body: JSON.stringify({ id }) });
+      const res = await api("/api/history/select", {
+        method: "POST",
+        body: JSON.stringify({ id, target: currentTarget })
+      });
       if (res.ok) {
         await loadState();
-        toast("已切换壁纸");
+        toast(currentTarget === "all"
+          ? "已切换全局壁纸"
+          : `已为 ${TARGET_LABELS[currentTarget]} 切换独立壁纸`);
       }
     }
 
@@ -910,15 +1233,46 @@
     }
 
     async function clearWallpaper() {
-      await pushSettings({ active_wallpaper: null });
-      renderAll();
-      toast("已关闭壁纸");
+      const res = await api("/api/wallpaper/clear", {
+        method: "POST",
+        body: JSON.stringify({ target: currentTarget })
+      });
+      if (res.ok) {
+        await loadState();
+        toast(currentTarget === "all"
+          ? "已关闭全局壁纸"
+          : `${TARGET_LABELS[currentTarget]} 已恢复跟随全局默认壁纸`);
+      }
     }
 
     async function injectDesktopCDP() {
       const res = await api("/api/desktop/inject", { method: "POST" });
       toast(res.message || (res.ok ? "客户端注入成功" : "未检测到 CDP 调试端口"));
       setTimeout(loadState, 800);
+    }
+
+    async function launchClient(client, btn) {
+      const label = TARGET_LABELS[client] || client;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "启动中...";
+      }
+      toast(`正在无窗口启动 ${label}...`);
+      try {
+        const res = await api("/api/client/launch", {
+          method: "POST",
+          body: JSON.stringify({ client })
+        });
+        toast(res.message || (res.ok ? `${label} 已启动` : `${label} 启动失败`));
+      } catch (e) {
+        toast(`${label} 启动请求失败`);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "▶ 启动";
+        }
+        setTimeout(loadState, 800);
+      }
     }
 
     async function openExtFolder() {

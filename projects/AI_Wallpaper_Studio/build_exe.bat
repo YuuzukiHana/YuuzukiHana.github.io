@@ -40,9 +40,11 @@ echo.
 echo [2/2] 开始打包...
 %PY% -m PyInstaller --noconfirm --onefile --windowed ^
   --name "AI_Wallpaper_Studio" ^
+  --icon "assets\app.ico" ^
   --add-data "frontend;frontend" ^
   --add-data "config;config" ^
   --add-data "extension;extension" ^
+  --add-data "assets;assets" ^
   app.py
 if errorlevel 1 (
     echo [错误] 打包失败，请查看上方 PyInstaller 日志排查。

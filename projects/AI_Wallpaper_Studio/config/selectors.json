@@ -1,7 +1,7 @@
 {
-  "version": "2026.12.2",
-  "updated_at": "2026-12-11",
-  "notes": "2026.12.2：适配 ChatGPT Windows 客户端 app:// 桌面壳，并新增 Gemini 当前网页版（bard-sidenav / div.blur-bg / input-area-v2）的透明与毛玻璃规则。主画布与外框透明，侧边栏与底部输入框保留半透明毛玻璃。官网再次改版时只需更新 transparent_selectors / custom_css，保存后点「重载 DOM 规则」即可，无需重新打包。",
+  "version": "2026.12.6",
+  "updated_at": "2026-12-19",
+  "notes": "2026.12.6：修复 Antigravity 注入后窗口最小化/最大化/关闭按钮被挤出屏幕的问题（不再覆盖 body > .fixed 顶层控件），并补充 --shell-canvas 透明规则使顶栏无缝融入壁纸。保留 ChatGPT、Gemini 与 DeepSeek Harness 规则。",
   "targets": {
     "gpt": {
       "host_patterns": [
@@ -55,7 +55,64 @@
         "input-area-v2",
         "input-container"
       ],
-      "custom_css": "\n                /* ---- Gemini (2026.12 web build): wallpaper stays, chrome gets frosted ---- */\n                :root, body {\n                    --gem-sys-color--surface: transparent !important;\n                    --gem-sys-color--surface-container: rgba(24, 24, 28, 0.48) !important;\n                    --gem-sys-color--surface-container-low: rgba(20, 20, 24, 0.42) !important;\n                    --mat-sidenav-container-background-color: transparent !important;\n                    --mat-sidenav-content-background-color: transparent !important;\n                }\n                html, body, chat-app, main, .chat-container, .conversation-container {\n                    background: transparent !important;\n                    background-color: transparent !important;\n                }\n\n                /* left sidebar was a solid rgb(31,31,31) slab */\n                bard-sidenav {\n                    background-color: rgba(16, 18, 22, 0.55) !important;\n                    -webkit-backdrop-filter: blur(14px) saturate(120%) !important;\n                    backdrop-filter: blur(14px) saturate(120%) !important;\n                }\n\n                /* composer backing plate (90% opaque) + input pill */\n                div.blur-bg {\n                    background-color: rgba(28, 30, 36, 0.62) !important;\n                    -webkit-backdrop-filter: blur(16px) saturate(125%) !important;\n                    backdrop-filter: blur(16px) saturate(125%) !important;\n                }\n                input-area-v2,\n                input-container {\n                    background-color: rgba(30, 32, 38, 0.55) !important;\n                    -webkit-backdrop-filter: blur(12px) saturate(120%) !important;\n                    backdrop-filter: blur(12px) saturate(120%) !important;\n                }\n            "
+      "custom_css": "\n                /* ---- Gemini (2026.12 web build): wallpaper stays, chrome gets frosted ---- */\n                :root, body {\n                    --gem-sys-color--surface: transparent !important;\n                    --gem-sys-color--surface-container: rgba(24, 24, 28, 0.48) !important;\n                    --gem-sys-color--surface-container-low: rgba(20, 20, 24, 0.42) !important;\n                    --mat-sidenav-container-background-color: transparent !important;\n                    --mat-sidenav-content-background-color: transparent !important;\n                }\n                html, body, chat-app, main, .chat-container, .conversation-container {\n                    background: transparent !important;\n                    background-color: transparent !important;\n                }\n\n                /* left sidebar was a solid rgb(31,31,31) slab */\n                bard-sidenav {\n                    background-color: rgba(16, 18, 22, 0.55) !important;\n                    -webkit-backdrop-filter: blur(14px) saturate(120%) !important;\n                    backdrop-filter: blur(14px) saturate(120%) !important;\n                }\n\n                /* composer backing plate (90% opaque) + input pill */\n                div.blur-bg {\n                    background-color: rgba(28, 30, 36, 0.62) !important;\n                    -webkit-backdrop-filter: blur(16px) saturate(125%) !important;\n                    backdrop-filter: blur(16px) saturate(125%) !important;\n                }\n                input-area-v2,\n                input-container {\n                    background-color: rgba(30, 32, 38, 0.55) !important;\n                    -webkit-backdrop-filter: blur(12px) saturate(120%) !important;\n                    backdrop-filter: blur(12px) saturate(120%) !important;\n                }\n\n                /* ---- 「上传和工具」弹层（点加号）修复 ---- */\n                /* 这个版本的弹层被放进一个 0 宽的绝对定位容器里（hidden-uploader），\n                   面板 width 被算成 0，点加号后只剩一条 16px 的细条、等于看不见。\n                   用 max-content 让它按内容撑开，不依赖那个 0 宽祖先，也不会影响主布局。 */\n                div.simplified-file-uploader {\n                    position: relative !important;\n                    width: max-content !important;\n                    min-width: 240px !important;\n                    padding: 8px !important;\n                    border-radius: 14px !important;\n                    background-color: rgba(24, 26, 32, 0.94) !important;\n                    -webkit-backdrop-filter: blur(18px) saturate(120%) !important;\n                    backdrop-filter: blur(18px) saturate(120%) !important;\n                    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45) !important;\n                    z-index: 40 !important;\n                }\n                div.simplified-file-uploader mat-action-list,\n                div.simplified-file-uploader .mat-mdc-list-base {\n                    width: 100% !important;\n                    min-width: 0 !important;\n                }\n                div.simplified-file-uploader button.mat-mdc-list-item {\n                    width: 100% !important;\n                    min-width: 0 !important;\n                }\n            "
+    },
+    "antigravity": {
+      "host_patterns": [
+        "127.0.0.1",
+        "localhost"
+      ],
+      "auto_surface_transparent": true,
+      "transparent_selectors": [
+        "html",
+        "body",
+        "#root",
+        "#app",
+        "main",
+        "[role='main']"
+      ],
+      "sidebar_selectors": [
+        "aside",
+        "nav",
+        "[role='complementary']"
+      ],
+      "exclude_selectors": [
+        "[role='dialog']",
+        "[role='alertdialog']",
+        "[role='menu']",
+        "[role='listbox']",
+        "[role='tooltip']",
+        "[data-radix-popper-content-wrapper]",
+        "[data-floating-ui-portal]",
+        "[data-browser-hole]",
+        ".xterm",
+        "[class*='xterm']",
+        "[data-terminal]",
+        "[data-sidebar-terminal]",
+        ".monaco-editor",
+        ".cm-editor"
+      ],
+      "surface_blur_selectors": [
+        "[data-ai-wp-frosted='sidebar']",
+        "[data-ai-wp-frosted='composer']"
+      ],
+      "custom_css": "\n                /* ---- Antigravity Desktop (Electron Hub UI, CDP 9224) ---- */\n                :root, .dark, .light, body {\n                    --background: transparent !important;\n                    --surface: transparent !important;\n                    --surface-primary: transparent !important;\n                    --shell-canvas: transparent !important;\n                }\n                html, body, #root, #app, main, [role='main'], .agy-shell,\n                [data-ai-wp-transparent='1'] {\n                    background-color: transparent !important;\n                    background-image: none !important;\n                }\n                /* Protect fixed top-level window controls (minimize/maximize/close) & portals */\n                body > div.fixed {\n                    position: fixed !important;\n                }\n\n                /* Single-layer frosted glass for sidebar & composer (dark theme default) */\n                [data-ai-wp-frosted='sidebar'] {\n                    background-color: rgba(16, 18, 24, 0.56) !important;\n                    -webkit-backdrop-filter: blur(14px) saturate(120%) !important;\n                    backdrop-filter: blur(14px) saturate(120%) !important;\n                }\n                [data-ai-wp-frosted='composer'] {\n                    background-color: rgba(24, 26, 34, 0.64) !important;\n                    -webkit-backdrop-filter: blur(16px) saturate(125%) !important;\n                    backdrop-filter: blur(16px) saturate(125%) !important;\n                }\n\n                /* Light theme frosted panels */\n                html[data-ai-wp-theme='light'] [data-ai-wp-frosted='sidebar'] {\n                    background-color: rgba(250, 250, 252, 0.68) !important;\n                }\n                html[data-ai-wp-theme='light'] [data-ai-wp-frosted='composer'] {\n                    background-color: rgba(255, 255, 255, 0.78) !important;\n                }\n\n                /* Keep code blocks & terminals readable against busy wallpapers */\n                html[data-ai-wp-theme='dark'] pre {\n                    background-color: rgba(14, 16, 22, 0.78) !important;\n                }\n                html[data-ai-wp-theme='light'] pre {\n                    background-color: rgba(245, 246, 250, 0.86) !important;\n                }\n            "
+    },
+    "dsh": {
+      "host_patterns": [
+        "127.0.0.1:3080",
+        "localhost:3080"
+      ],
+      "transparent_selectors": [
+        "html",
+        "body",
+        "#root"
+      ],
+      "surface_blur_selectors": [
+        "aside",
+        "nav"
+      ],
+      "custom_css": "\n                /* ---- DeepSeek Harness Web UI (127.0.0.1:3080) ---- */\n                /* Dark theme: make base canvas transparent so #ai-wp-bg-root shows cleanly\n                   without stacking translucent layers; give sidebar a single translucent fill. */\n                body[data-ds-dark-theme] {\n                    --dsw-alias-bg-base: transparent !important;\n                    --dsw-specific-sidebar-fill: rgba(13, 17, 27, 0.56) !important;\n                    background-color: transparent !important;\n                }\n                /* Light theme support */\n                body:not([data-ds-dark-theme]) {\n                    --dsw-alias-bg-base: transparent !important;\n                    --dsw-specific-sidebar-fill: rgba(248, 250, 252, 0.68) !important;\n                    background-color: transparent !important;\n                }\n\n                /* Restore opaque base token where DSH reads it for terminal palette or scroll masks */\n                body[data-ds-dark-theme] [data-sidebar-terminal],\n                body[data-ds-dark-theme] [data-composer-seat] {\n                    --dsw-alias-bg-base: rgba(13, 17, 27, 0.92) !important;\n                }\n                body[data-ds-dark-theme] [data-sidebar-terminal] {\n                    --dsw-alias-bg-base: #0d111b !important;\n                }\n                body[data-ds-dark-theme] button:has(> [data-compaction-disclosure]) {\n                    --dsw-alias-bg-base: #0d111b !important;\n                }\n                body:not([data-ds-dark-theme]) [data-sidebar-terminal],\n                body:not([data-ds-dark-theme]) [data-composer-seat] {\n                    --dsw-alias-bg-base: rgba(255, 255, 255, 0.92) !important;\n                }\n                body:not([data-ds-dark-theme]) [data-sidebar-terminal] {\n                    --dsw-alias-bg-base: #ffffff !important;\n                }\n                body:not([data-ds-dark-theme]) button:has(> [data-compaction-disclosure]) {\n                    --dsw-alias-bg-base: #ffffff !important;\n                }\n            "
     }
   }
 }

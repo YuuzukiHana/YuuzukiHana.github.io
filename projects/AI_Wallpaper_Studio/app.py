@@ -16,16 +16,25 @@ from typing import Any, Dict, List, Optional
 
 from aiohttp import ClientSession, WSMsgType, web
 
+import launcher
+
 PORT = 23333
 CDP_PORT = 9222
 # The Windows ChatGPT client exposes CDP on 9222. Google's own Gemini desktop app
 # refuses to start with any debugging switch, so Gemini runs as an Edge app-mode
 # window on its own profile and gets a second port instead.
 CDP_PORT_GEMINI = 9223
-CDP_PORTS = (CDP_PORT, CDP_PORT_GEMINI)
+# Antigravity desktop (Electron) exposes CDP on 9224 when launched with
+# --remote-debugging-port=9224.
+CDP_PORT_ANTIGRAVITY = 9224
+# DeepSeek Harness Web UI runs on 127.0.0.1:3080 (Edge app-mode / browser).
+# Supports native DSH plugin, browser extension, or optional CDP on 9225.
+CDP_PORT_DSH = 9225
+CDP_PORTS = (CDP_PORT, CDP_PORT_GEMINI, CDP_PORT_ANTIGRAVITY, CDP_PORT_DSH)
 
 VIDEO_EXTS = {".mp4", ".webm", ".mkv", ".mov"}
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp"}
+VALID_TARGETS = ("all", "gpt", "gemini", "antigravity", "dsh")
 
 
 def resource_path(rel: str) -> Path:
@@ -54,11 +63,14 @@ def ensure_runtime_files() -> None:
 
 DEFAULT_SETTINGS: Dict[str, Any] = {
     "active_wallpaper": None,
+    "target_wallpapers": {},
     "scenes": {
         "web_gpt": True,
         "web_gemini": True,
         "desktop_gpt": True,
         "desktop_gemini": True,
+        "desktop_antigravity": True,
+        "desktop_dsh": True,
     },
     "opacity": 0.85,
     "scrim_opacity": 0.25,
@@ -84,11 +96,60 @@ class StudioState:
         self.history_file = self.data_dir / "history.json"
         self.selectors_file = app_dir() / "config" / "selectors.json"
         self.settings: Dict[str, Any] = self._load_json(self.settings_file, DEFAULT_SETTINGS.copy())
+        self._ensure_default_settings()
         self.history: List[Dict[str, Any]] = self._load_json(self.history_file, [])
         self.selectors: Dict[str, Any] = self._load_json(self.selectors_file, {})
+        self._ensure_default_selector_targets()
         self.ws_clients: Dict[web.WebSocketResponse, str] = {}
         self.allowed_files: Dict[str, Path] = {}
         self._rebuild_allowed_files()
+
+    def _ensure_default_settings(self) -> None:
+        changed = False
+        for k, v in DEFAULT_SETTINGS.items():
+            if k not in self.settings:
+                self.settings[k] = v.copy() if isinstance(v, dict) else v
+                changed = True
+        if not isinstance(self.settings.get("target_wallpapers"), dict):
+            self.settings["target_wallpapers"] = {}
+            changed = True
+        scenes = self.settings.get("scenes")
+        if not isinstance(scenes, dict):
+            self.settings["scenes"] = DEFAULT_SETTINGS["scenes"].copy()
+            changed = True
+        else:
+            for sk, sv in DEFAULT_SETTINGS["scenes"].items():
+                if sk not in scenes:
+                    scenes[sk] = sv
+                    changed = True
+        if changed and self.settings_file.exists():
+            self.data_dir.mkdir(parents=True, exist_ok=True)
+            self.settings_file.write_text(json.dumps(self.settings, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    def _ensure_default_selector_targets(self) -> None:
+        bundled_path = resource_path("config/selectors.json")
+        if not bundled_path.exists():
+            return
+        bundled = self._load_json(bundled_path, {})
+        bundled_targets = bundled.get("targets") if isinstance(bundled, dict) else None
+        if not isinstance(bundled_targets, dict):
+            return
+        if not isinstance(self.selectors, dict):
+            self.selectors = {}
+        targets = self.selectors.setdefault("targets", {})
+        if not isinstance(targets, dict):
+            targets = {}
+            self.selectors["targets"] = targets
+        changed = False
+        for tk, tv in bundled_targets.items():
+            if tk not in targets:
+                targets[tk] = tv
+                changed = True
+        if changed and self.selectors_file.exists():
+            try:
+                self.selectors_file.write_text(json.dumps(self.selectors, ensure_ascii=False, indent=2), encoding="utf-8")
+            except Exception:
+                pass
 
     def _load_json(self, path: Path, default: Any) -> Any:
         if path.exists():
@@ -123,8 +184,42 @@ class StudioState:
         aw = self.settings.get("active_wallpaper")
         if aw and aw.get("file_path") and Path(aw["file_path"]).exists():
             aw["media_url"] = self.register_file(Path(aw["file_path"]))
+            if aw.get("thumb_path") and Path(aw["thumb_path"]).exists():
+                aw["thumb_url"] = self.register_file(Path(aw["thumb_path"]))
+        tw = self.settings.get("target_wallpapers")
+        if isinstance(tw, dict):
+            for item in tw.values():
+                if isinstance(item, dict):
+                    fp = item.get("file_path")
+                    if fp and Path(fp).exists():
+                        item["media_url"] = self.register_file(Path(fp))
+                    tp = item.get("thumb_path")
+                    if tp and Path(tp).exists():
+                        item["thumb_url"] = self.register_file(Path(tp))
 
-    def add_wallpaper(self, title: str, file_path: Path, source: str, source_label: str, thumb_path: Optional[Path] = None) -> Dict[str, Any]:
+    def normalize_target(self, target: Any) -> str:
+        t = str(target or "all").strip().lower()
+        return t if t in VALID_TARGETS else "all"
+
+    def effective_wallpaper(self, target: str) -> Optional[Dict[str, Any]]:
+        tw = self.settings.get("target_wallpapers")
+        if isinstance(tw, dict) and target and target != "all":
+            override = tw.get(target)
+            if isinstance(override, dict) and override.get("media_url"):
+                return override
+        aw = self.settings.get("active_wallpaper")
+        return aw if isinstance(aw, dict) and aw.get("media_url") else None
+
+    def add_wallpaper(
+        self,
+        title: str,
+        file_path: Path,
+        source: str,
+        source_label: str,
+        thumb_path: Optional[Path] = None,
+        target: str = "all",
+    ) -> Dict[str, Any]:
+        target_key = self.normalize_target(target)
         ext = file_path.suffix.lower()
         media_type = "video" if ext in VIDEO_EXTS else "image"
         wp_id = hashlib.md5(f"{source}:{file_path.resolve()}".encode("utf-8")).hexdigest()[:12]
@@ -145,7 +240,14 @@ class StudioState:
         self.history = [h for h in self.history if h.get("id") != wp_id]
         self.history.insert(0, item)
         self.history = self.history[:40]
-        self.settings["active_wallpaper"] = item
+        if target_key == "all":
+            self.settings["active_wallpaper"] = item
+        else:
+            tw = self.settings.setdefault("target_wallpapers", {})
+            if not isinstance(tw, dict):
+                tw = {}
+                self.settings["target_wallpapers"] = tw
+            tw[target_key] = item
         self.save()
         return item
 
@@ -223,16 +325,25 @@ def create_web_app(state: StudioState) -> web.Application:
     async def api_local_path(request: web.Request) -> web.Response:
         body = await request.json()
         raw = str(body.get("path", "")).strip().strip('"')
+        target = state.normalize_target(body.get("target"))
         p = Path(raw)
         if not p.exists() or not p.is_file():
             return web.json_response({"ok": False, "error": "文件不存在，请检查路径"})
         if p.suffix.lower() not in (VIDEO_EXTS | IMAGE_EXTS):
             return web.json_response({"ok": False, "error": f"不支持的文件格式: {p.suffix}"})
-        state.add_wallpaper(p.name, p, "local", "本机")
+        state.add_wallpaper(p.name, p, "local", "本机", target=target)
         await state.broadcast()
-        return web.json_response({"ok": True})
+        return web.json_response({"ok": True, "target": target})
 
-    async def api_local_pick(_request: web.Request) -> web.Response:
+    async def api_local_pick(request: web.Request) -> web.Response:
+        target = "all"
+        try:
+            body = await request.json()
+            if isinstance(body, dict):
+                target = state.normalize_target(body.get("target"))
+        except Exception:
+            pass
+
         def _pick() -> Optional[str]:
             try:
                 import tkinter as tk
@@ -254,9 +365,9 @@ def create_web_app(state: StudioState) -> web.Application:
         if not chosen:
             return web.json_response({"ok": False, "error": ""})
         p = Path(chosen)
-        state.add_wallpaper(p.name, p, "local", "本机")
+        state.add_wallpaper(p.name, p, "local", "本机", target=target)
         await state.broadcast()
-        return web.json_response({"ok": True})
+        return web.json_response({"ok": True, "target": target})
 
     async def api_we_scan(request: web.Request) -> web.Response:
         custom_dir = request.query.get("dir", "").strip()
@@ -296,18 +407,20 @@ def create_web_app(state: StudioState) -> web.Application:
 
     async def api_we_select(request: web.Request) -> web.Response:
         item = await request.json()
+        target = state.normalize_target(item.get("target"))
         fp = Path(item.get("file_path", ""))
         tp = Path(item.get("thumb_path", "")) if item.get("thumb_path") else None
         if not fp.exists():
             return web.json_response({"ok": False, "error": "壁纸文件已移动或不存在"})
-        state.add_wallpaper(item.get("title", fp.name), fp, "we", "小红车", tp)
+        state.add_wallpaper(item.get("title", fp.name), fp, "we", "小红车", tp, target=target)
         await state.broadcast()
-        return web.json_response({"ok": True})
+        return web.json_response({"ok": True, "target": target})
 
     async def api_pixiv_fetch(request: web.Request) -> web.Response:
         body = await request.json()
         query = str(body.get("query", "")).strip()
         proxy = str(body.get("proxy", "")).strip() or None
+        target = state.normalize_target(body.get("target"))
         m = re.search(r"(\d{6,12})", query)
         if not m:
             return web.json_response({"ok": False, "error": "请输入有效的 Pixiv 作品 ID 或链接"})
@@ -332,54 +445,100 @@ def create_web_app(state: StudioState) -> web.Application:
                     if img_resp.status != 200:
                         return web.json_response({"ok": False, "error": f"图片下载失败 (HTTP {img_resp.status})"})
                     cache_file.write_bytes(await img_resp.read())
-            state.add_wallpaper(f"{title} ({pid})", cache_file, "pixiv", "Pixiv")
+            state.add_wallpaper(f"{title} ({pid})", cache_file, "pixiv", "Pixiv", target=target)
             await state.broadcast()
-            return web.json_response({"ok": True})
+            return web.json_response({"ok": True, "target": target})
         except Exception as e:
             return web.json_response({"ok": False, "error": f"Pixiv 拉取失败: {e}"})
 
     async def api_history_select(request: web.Request) -> web.Response:
         body = await request.json()
         hid = body.get("id")
+        target = state.normalize_target(body.get("target"))
         for item in state.history:
             if item.get("id") == hid:
                 fp = Path(item.get("file_path", ""))
                 if not fp.exists():
                     return web.json_response({"ok": False, "error": "该壁纸原文件已被移除"})
                 item["media_url"] = state.register_file(fp)
+                if item.get("thumb_path") and Path(item["thumb_path"]).exists():
+                    item["thumb_url"] = state.register_file(Path(item["thumb_path"]))
                 item["used_at"] = int(time.time())
-                state.settings["active_wallpaper"] = item
+                if target == "all":
+                    state.settings["active_wallpaper"] = item
+                else:
+                    tw = state.settings.setdefault("target_wallpapers", {})
+                    if not isinstance(tw, dict):
+                        tw = {}
+                        state.settings["target_wallpapers"] = tw
+                    tw[target] = dict(item)
                 state.save()
                 await state.broadcast()
-                return web.json_response({"ok": True})
+                return web.json_response({"ok": True, "target": target})
         return web.json_response({"ok": False, "error": "未找到该历史记录"})
+
+    async def api_wallpaper_clear(request: web.Request) -> web.Response:
+        target = "all"
+        try:
+            body = await request.json()
+            if isinstance(body, dict):
+                target = state.normalize_target(body.get("target"))
+        except Exception:
+            pass
+        if target == "all":
+            state.settings["active_wallpaper"] = None
+        else:
+            tw = state.settings.get("target_wallpapers")
+            if isinstance(tw, dict):
+                tw.pop(target, None)
+        state.save()
+        await state.broadcast()
+        return web.json_response({"ok": True, "target": target, "settings": state.settings})
 
     async def api_history_delete(request: web.Request) -> web.Response:
         body = await request.json()
         hid = body.get("id")
         state.history = [h for h in state.history if h.get("id") != hid]
-        if state.settings.get("active_wallpaper", {}).get("id") == hid:
+        if (state.settings.get("active_wallpaper") or {}).get("id") == hid:
             state.settings["active_wallpaper"] = None
+        tw = state.settings.get("target_wallpapers")
+        if isinstance(tw, dict):
+            for k in [k for k, v in tw.items() if isinstance(v, dict) and v.get("id") == hid]:
+                tw.pop(k, None)
         state.save()
         await state.broadcast()
         return web.json_response({"ok": True})
 
-    async def api_desktop_inject(_request: web.Request) -> web.Response:
-        """Inject content.js into the ChatGPT desktop client / Edge PWA via CDP (port 9222).
+    def _classify_cdp_target(port: int, target: Dict[str, Any]) -> Optional[str]:
+        """Return forced target key ('antigravity', 'dsh', or '') if target should be injected, else None."""
+        url = str(target.get("url") or "")
+        ws_url = target.get("webSocketDebuggerUrl")
+        if not ws_url or "/api/" in url:
+            return None  # auth/session helper webviews carry no UI
+        parsed = urllib.parse.urlparse(url)
+        is_loopback = parsed.scheme in ("http", "https") and parsed.hostname in ("127.0.0.1", "localhost")
+        # DeepSeek Harness local web server (default port 3080) or dedicated CDP port 9225
+        if is_loopback and parsed.port != PORT:
+            if parsed.port == 3080 or port == CDP_PORT_DSH:
+                if target.get("type") not in (None, "", "page"):
+                    return None
+                return "dsh"
+        if port == CDP_PORT_ANTIGRAVITY:
+            if target.get("type") not in (None, "", "page"):
+                return None
+            if not is_loopback or parsed.port == PORT:
+                return None
+            return "antigravity"
+        is_shell = url.startswith("app://")
+        is_web = any(h in url for h in ("chatgpt.com", "chat.openai.com", "gemini.google.com"))
+        if is_shell or is_web:
+            return ""
+        return None
 
-        Two findings drive this implementation:
-
-        1. The Windows client renders its UI on an ``app://`` shell, so its target URL
-           never contains ``chatgpt.com``. Matching host names alone therefore misses the
-           real window and only hits the ``chatgpt.com/api/auth/session`` helper webview
-           (which produces a green light while nothing is actually painted).
-        2. That shell ships ``default-src 'none'``, which blocks ``ws://127.0.0.1`` and
-           the ``http://127.0.0.1`` media URLs. ``Page.setBypassCSP`` only applies to
-           documents created *after* it is called, so the already-loaded shell has to be
-           reloaded once; the script registered for new documents then re-runs there.
-        """
+    async def inject_cdp_ports(ports: Optional[tuple[int, ...]] = None) -> Dict[str, Any]:
+        """Inject content.js into desktop clients on the specified CDP ports."""
+        target_ports = ports if ports is not None else CDP_PORTS
         content_script = (app_dir() / "extension" / "content.js").read_text(encoding="utf-8")
-        wrapped = "window.__AI_WP_FORCE_DESKTOP__ = true;\n" + content_script
         injected: List[str] = []
         confirmed = 0
         mid = 0
@@ -405,96 +564,154 @@ def create_web_app(state: StudioState) -> web.Application:
                 elif msg.type in (WSMsgType.CLOSE, WSMsgType.CLOSED, WSMsgType.ERROR):
                     raise RuntimeError(f"{method}: CDP 连接已关闭")
 
+        probe_expr = (
+            "({injected: window.__AI_WALLPAPER_STUDIO_INJECTED__ === true, "
+            "wsOK: window.__AI_WP_WS_OK__ === true, "
+            "mediaOK: window.__AI_WP_MEDIA_OK__ === true, "
+            "mediaError: window.__AI_WP_MEDIA_ERROR__ === true, "
+            "sceneEnabled: window.__AI_WP_SCENE_ENABLED__ !== false, "
+            "mark: window.__AI_WP_RELOAD_MARK__ || null})"
+        )
+
+        def is_live_ready(info: Dict[str, Any], target_has_wp: bool) -> bool:
+            if not info.get("wsOK"):
+                return False
+            if not target_has_wp or info.get("sceneEnabled") is False:
+                return True
+            return info.get("mediaOK") is True
+
         try:
-            async with ClientSession() as session:
-                # Both the ChatGPT client (9222) and the Edge app-mode Gemini window
-                # (9223) expose CDP; a single hard-coded port would silently skip one.
-                targets: List[Dict[str, Any]] = []
+            async with ClientSession(trust_env=False) as session:
+                port_targets: List[tuple[int, Dict[str, Any]]] = []
                 reachable: List[int] = []
-                for port in CDP_PORTS:
+                for port in target_ports:
                     try:
                         async with session.get(f"http://127.0.0.1:{port}/json", timeout=3) as resp:
-                            targets.extend(await resp.json())
+                            for t in await resp.json():
+                                port_targets.append((port, t))
                         reachable.append(port)
                     except Exception:
                         continue
                 if not reachable:
-                    return web.json_response({
+                    return {
                         "ok": False,
-                        "message": "未检测到调试端口 %s，请按《人工维护说明》带 --remote-debugging-port 启动客户端"
-                                   % " / ".join(str(p) for p in CDP_PORTS),
-                    })
-                for t in targets:
+                        "message": "未检测到调试端口 %s，请直接点击对应 AI 卡片上的「启动」按钮"
+                                   % " / ".join(str(p) for p in target_ports),
+                    }
+                for port, t in port_targets:
+                    forced_target = _classify_cdp_target(port, t)
+                    if forced_target is None:
+                        continue
                     url = str(t.get("url") or "")
                     ws_url = t.get("webSocketDebuggerUrl")
-                    if not ws_url or "/api/" in url:
-                        continue  # auth/session helper webviews carry no UI
-                    is_shell = url.startswith("app://")
-                    is_web = any(h in url for h in ("chatgpt.com", "chat.openai.com", "gemini.google.com"))
-                    if not (is_shell or is_web):
-                        continue
+                    site_for_target = forced_target or ("gemini" if "gemini.google.com" in url else "gpt")
+                    target_has_wp = bool(state.effective_wallpaper(site_for_target))
+                    prefix = "window.__AI_WP_FORCE_DESKTOP__ = true;\n"
+                    if forced_target:
+                        prefix += f"window.__AI_WP_FORCE_TARGET__ = {json.dumps(forced_target)};\n"
+                    wrapped = prefix + content_script
+                    label = f"{forced_target}({url})" if forced_target else url
                     try:
                         async with session.ws_connect(ws_url, timeout=8, max_msg_size=0) as cdp_ws:
                             await cdp_call(cdp_ws, "Page.enable")
                             await cdp_call(cdp_ws, "Page.setBypassCSP", {"enabled": True})
                             await cdp_call(cdp_ws, "Page.addScriptToEvaluateOnNewDocument", {"source": wrapped})
                             probe = await cdp_call(cdp_ws, "Runtime.evaluate", {
-                                "expression": "({injected: window.__AI_WALLPAPER_STUDIO_INJECTED__ === true, mediaOK: window.__AI_WP_MEDIA_OK__ === true})",
+                                "expression": probe_expr,
                                 "returnByValue": True,
                             })
-                            state = (probe.get("result") or {}).get("value") or {}
-                            if state.get("mediaOK"):
+                            probe_state = (probe.get("result") or {}).get("value") or {}
+                            ready = is_live_ready(probe_state, target_has_wp)
+
+                            if not ready and not probe_state.get("injected"):
+                                await cdp_call(cdp_ws, "Runtime.evaluate", {"expression": wrapped, "returnByValue": True})
+                                for _ in range(8):
+                                    await asyncio.sleep(0.3)
+                                    try:
+                                        chk = await cdp_call(cdp_ws, "Runtime.evaluate", {
+                                            "expression": probe_expr,
+                                            "returnByValue": True,
+                                        }, timeout=4)
+                                    except Exception:
+                                        break
+                                    info = (chk.get("result") or {}).get("value") or {}
+                                    if is_live_ready(info, target_has_wp):
+                                        ready = True
+                                        break
+                                    if info.get("mediaError"):
+                                        break
+
+                            if ready:
                                 confirmed += 1
                             else:
-                                # Bypass only affects documents created afterwards, so reload
-                                # once. Mark the current document first: the mark disappears in
-                                # the fresh one, which is how we know the reload really happened.
-                                # This session must stay open until the new document has run the
-                                # registered script -- closing earlier drops the registration and
-                                # would leave the reloaded page uninjected.
                                 mark = "aiwp-%d" % int(time.time() * 1000)
                                 await cdp_call(cdp_ws, "Runtime.evaluate", {
                                     "expression": "window.__AI_WP_RELOAD_MARK__ = '%s'" % mark,
                                     "returnByValue": True,
                                 })
-                                await cdp_call(cdp_ws, "Runtime.evaluate", {"expression": wrapped, "returnByValue": True})
                                 await cdp_call(cdp_ws, "Page.reload", {"ignoreCache": False}, timeout=10)
                                 for _ in range(40):
                                     await asyncio.sleep(0.4)
                                     try:
                                         chk = await cdp_call(cdp_ws, "Runtime.evaluate", {
-                                            "expression": "({mark: window.__AI_WP_RELOAD_MARK__ || null, "
-                                                          "root: !!document.getElementById('ai-wp-bg-root'), "
-                                                          "mediaOK: window.__AI_WP_MEDIA_OK__ === true})",
+                                            "expression": probe_expr,
                                             "returnByValue": True,
                                         }, timeout=4)
                                     except Exception:
                                         continue
                                     info = (chk.get("result") or {}).get("value") or {}
-                                    if info.get("mark") is None and info.get("mediaOK") is True:
+                                    if info.get("mark") is None and is_live_ready(info, target_has_wp):
                                         confirmed += 1
                                         break
-                            injected.append(url)
+                            injected.append(label)
                     except Exception:
                         continue
             if injected:
                 if confirmed == len(injected):
-                    return web.json_response({
+                    return {
                         "ok": True,
                         "message": "已注入 %d 个窗口并确认壁纸渲染成功: %s" % (len(injected), ", ".join(injected)),
-                    })
-                return web.json_response({
+                    }
+                return {
                     "ok": True,
                     "message": "已注入 %d 个窗口，其中 %d 个确认出图（其余可能未选择壁纸或仍在加载）: %s"
                                % (len(injected), confirmed, ", ".join(injected)),
-                })
-            return web.json_response({"ok": False, "message": "调试端口已连通，但未发现 ChatGPT/Gemini 窗口"})
+                }
+            return {"ok": False, "message": "调试端口已连通，但未发现 ChatGPT / Gemini / Antigravity / DeepSeek Harness 窗口"}
         except Exception as exc:
-            return web.json_response({
+            return {
                 "ok": False,
                 "message": "注入失败（%s）；调试端口：%s"
-                           % (exc, " / ".join(str(p) for p in CDP_PORTS)),
-            })
+                           % (exc, " / ".join(str(p) for p in target_ports)),
+            }
+
+    async def api_desktop_inject(_request: web.Request) -> web.Response:
+        return web.json_response(await inject_cdp_ports())
+
+    launch_locks: Dict[str, asyncio.Lock] = {}
+
+    async def api_client_launch(request: web.Request) -> web.Response:
+        body = await request.json()
+        client = str(body.get("client", "")).strip().lower()
+        if client not in ("gpt", "gemini", "antigravity", "dsh"):
+            return web.json_response({"ok": False, "message": f"未知客户端: {client}"})
+        lock = launch_locks.setdefault(client, asyncio.Lock())
+        if lock.locked():
+            return web.json_response({"ok": False, "message": f"{client} 正在启动中，请稍候..."})
+
+        async def _inject_one(p: int) -> Dict[str, Any]:
+            return await inject_cdp_ports((p,))
+
+        async with lock:
+            if client == "gpt":
+                res = await launcher.launch_chatgpt(_inject_one, CDP_PORT)
+            elif client == "gemini":
+                res = await launcher.launch_gemini(_inject_one, CDP_PORT_GEMINI)
+            elif client == "antigravity":
+                res = await launcher.launch_antigravity(_inject_one, CDP_PORT_ANTIGRAVITY, PORT)
+            else:
+                res = await launcher.launch_dsh(_inject_one, CDP_PORT_DSH)
+            return web.json_response(res)
 
     async def api_open_ext(_request: web.Request) -> web.Response:
         ext_dir = app_dir() / "extension"
@@ -546,7 +763,21 @@ def create_web_app(state: StudioState) -> web.Application:
             state.ws_clients.pop(ws, None)
         return ws
 
+    async def asset_icon(_request: web.Request) -> web.StreamResponse:
+        p = resource_path("assets/app.png")
+        if not p.exists():
+            raise web.HTTPNotFound()
+        return web.FileResponse(path=p, headers={"Content-Type": "image/png"})
+
+    async def favicon(_request: web.Request) -> web.StreamResponse:
+        p = resource_path("assets/app.ico")
+        if not p.exists():
+            raise web.HTTPNotFound()
+        return web.FileResponse(path=p, headers={"Content-Type": "image/x-icon"})
+
     app.router.add_get("/", index)
+    app.router.add_get("/assets/app.png", asset_icon)
+    app.router.add_get("/favicon.ico", favicon)
     app.router.add_get("/api/state", api_state)
     app.router.add_post("/api/settings", api_settings)
     app.router.add_post("/api/wallpaper/local", api_local_path)
@@ -554,9 +785,11 @@ def create_web_app(state: StudioState) -> web.Application:
     app.router.add_get("/api/wallpaper/we/scan", api_we_scan)
     app.router.add_post("/api/wallpaper/we/select", api_we_select)
     app.router.add_post("/api/wallpaper/pixiv/fetch", api_pixiv_fetch)
+    app.router.add_post("/api/wallpaper/clear", api_wallpaper_clear)
     app.router.add_post("/api/history/select", api_history_select)
     app.router.add_post("/api/history/delete", api_history_delete)
     app.router.add_post("/api/desktop/inject", api_desktop_inject)
+    app.router.add_post("/api/client/launch", api_client_launch)
     app.router.add_post("/api/open_extension_folder", api_open_ext)
     app.router.add_post("/api/selectors/reload", api_reload_selectors)
     app.router.add_get("/media/file/{token}", media_file)
@@ -590,7 +823,11 @@ def main() -> None:
             height=820,
             min_size=(960, 660),
         )
-        webview.start()
+        icon_path = resource_path("assets/app.ico")
+        start_kwargs: Dict[str, Any] = {}
+        if icon_path.exists():
+            start_kwargs["icon"] = str(icon_path)
+        webview.start(**start_kwargs)
     except Exception:
         webbrowser.open(url)
         print(f"AI Wallpaper Studio 运行中: {url} (按 Ctrl+C 退出)")

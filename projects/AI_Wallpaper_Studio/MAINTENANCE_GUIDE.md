@@ -1,6 +1,6 @@
 # AI Wallpaper Studio 人工维护说明
 
-本指南用于在 ChatGPT / Gemini 官网改版、客户端更新、小红车目录变更或 Pixiv 接口调整时，快速定位并修复问题。项目采用**逻辑与选择器解耦**设计：绝大多数官方改版**无需重新编译 EXE**，只需修改同级目录下的 `config/selectors.json`。
+本指南用于在 ChatGPT / Gemini / Antigravity / DeepSeek Harness 改版、客户端更新、小红车目录变更或 Pixiv 接口调整时，快速定位并修复问题。项目采用**逻辑与选择器解耦**设计：绝大多数官方改版**无需重新编译 EXE**，只需修改同级目录下的 `config/selectors.json`。
 
 ## 1. 整体架构与目录说明
 
@@ -9,9 +9,9 @@
 | 路径 | 作用 | 是否需要人工维护 |
 | :--- | :--- | :--- |
 | `AI_Wallpaper_Studio.exe` | 主程序（单页控制面板 + 本地媒体/WS 服务 + CDP 注入器） | 仅底层逻辑大改时需重新打包 |
-| `config/selectors.json` | ChatGPT / Gemini 内部透明化与毛玻璃 CSS 选择器规则 | **最常维护**（官网改版时更新） |
+| `config/selectors.json` | ChatGPT / Gemini / Antigravity / DeepSeek Harness 内部透明化与毛玻璃 CSS 选择器规则 | **最常维护**（官网或客户端改版时更新） |
 | `extension/` | Chrome / Edge 内部 DOM 注入扩展（支持网页端与 PWA 端） | 仅增减域名或升级通信协议时修改 |
-| `data/settings.json` | 当前壁纸、透明度、滤镜、比例、倍速与场景开关 | 自动保存，异常时可删除重置 |
+| `data/settings.json` | 当前全局默认壁纸、分 AI 独立壁纸（`target_wallpapers`）、透明度、滤镜、比例、倍速与场景开关 | 自动保存，异常时可删除重置 |
 | `data/history.json` | 用户历史使用过的壁纸列表 | 自动保存 |
 | `data/pixiv_cache/` | 从 Pixiv 拉取缓存的原图 | 可按需定期清理释放磁盘空间 |
 
@@ -24,14 +24,14 @@
 4. 刷新 `chatgpt.com` 或 `gemini.google.com`，控制端顶部绿灯亮起即完成内部注入。
 5. 若使用 Edge/Chrome 将 Gemini 安装为桌面应用（PWA），PWA 会自动继承浏览器扩展，无需额外配置。
 
-### 2.2 客户端 GPT（Windows 官方 Electron 客户端）
-Windows 官方 ChatGPT 客户端为 Microsoft Store 封装的 Electron 应用，直接修改 `app.asar` 会破坏微软商店签名且每次更新都会被还原。推荐通过 **CDP（Chrome DevTools Protocol）无侵入内部注入**：
-1. 退出当前 ChatGPT 客户端。
-2. 在快捷方式目标或命令行中附加远程调试参数启动（端口默认 `9222`）：
-   ```powershell
-   --remote-debugging-port=9222
-   ```
-3. 在控制端点击顶部「注入客户端 (CDP)」，程序会直接将壁纸层注入其内部 Chromium 渲染进程，且对后续新建页面自动生效。
+### 2.2 一键启动本地客户端（ChatGPT / Gemini / Antigravity / DeepSeek Harness，无需命令行窗口）
+现在无需再维护额外的 `.bat` 或 `.ps1` 启动脚本，也无需保持任何黑色命令行窗口常驻：
+- 直接打开 `AI_Wallpaper_Studio.exe`，在中间「3. 选择应用场景与一键启动」的对应客户端卡片上点击 **`▶ 启动`** 即可：
+  - **客户端 GPT**：自动检测本机系统代理并注入 `HTTPS_PROXY` / `NODE_USE_ENV_PROXY` / `NO_PROXY`（保障 ChatGPT Work 本机执行器正常连接），以独立脱离进程方式带 `--remote-debugging-port=9222` 启动或唤醒前台，并自动注入壁纸。
+  - **客户端 Gemini**：独立脱离启动 Edge 应用窗口（专用 Profile + CDP `9223`）并自动注入壁纸。
+  - **客户端 Antigravity**：以独立脱离进程方式带 `--remote-debugging-port=9224` 启动或唤醒前台，并自动注入壁纸（保留右上角最小化/最大化/关闭按钮）。
+  - **DeepSeek Harness**：自动拉起本地 `127.0.0.1:3080` 服务（含 V8 编译缓存加速）并打开独立 Edge 应用窗口（CDP `9225`）自动注入壁纸；也可按需安装原生 DSH 插件 `%USERPROFILE%\Documents\deepseek-harness\default-workspace\ai-wallpaper-studio-bridge`。
+- 所有被启动的客户端均与控制端完全进程脱离（`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP`），**关闭 AI Wallpaper Studio 也不会关闭已打开的 AI 客户端**。
 
 ## 3. 高频问题人工维护手册
 
@@ -52,9 +52,9 @@ Windows 官方 ChatGPT 客户端为 Microsoft Store 封装的 Electron 应用，
 - **Pixiv Ajax 接口变动**：若 `https://www.pixiv.net/ajax/illust/{pid}` 返回结构变更，检查 `app.py` 中 `api_pixiv_fetch` 函数的 `illust["urls"]["original"]` 字段路径，或改为国内常用反代域名（如 `i.pixiv.re`）后重新打包。
 - **R-18 或登录可见作品**：未登录接口仅支持全年龄公开作品；如需拉取受限作品，可在 `app.py` 的 `headers` 中补充你本人的 `Cookie: PHPSESSID=...`（注意妥善保管，勿外泄）。
 
-### 场景 D：端口冲突（23333 或 9222 被占用）
+### 场景 D：端口冲突（23333 / 9222 / 9223 / 9224 / 9225 被占用）
 - 若本地 `23333` 端口被其他软件占用，修改 `app.py` 顶部 `PORT = 23333` 以及 `extension/content.js` 顶部的 `SERVER_HTTP` / `SERVER_WS`，然后重新打包并刷新扩展。
-- 若客户端 CDP 端口改用其他数值，同步修改 `app.py` 顶部 `CDP_PORT = 9222`。
+- 若客户端 CDP 端口改用其他数值，同步修改 `app.py` 顶部 `CDP_PORT = 9222` / `CDP_PORT_GEMINI = 9223` / `CDP_PORT_ANTIGRAVITY = 9224` / `CDP_PORT_DSH = 9225` 以及对应启动脚本中的端口号。
 
 ### 场景 E：如果前端想替换为 Flutter（或其他框架）
 本项目采用**前后端完全解耦**架构：

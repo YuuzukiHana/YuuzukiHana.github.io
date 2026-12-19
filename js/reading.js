@@ -16,38 +16,22 @@
   markCurrentPage()
   window.addEventListener('hashchange', markCurrentPage)
 
-  // Subtle scroll elevation on the frosted editorial header.
-  const pageHeader = document.getElementById('page-header')
-  if (pageHeader) {
-    let scrolled = false
-    const syncScroll = () => {
-      const next = window.scrollY > 18
-      if (next === scrolled) return
-      scrolled = next
-      pageHeader.classList.toggle('is-scrolled', scrolled)
+  // Quiet GPU-composited reading progress hairline on article pages (zero layout reflow).
+  const progressBar = document.getElementById('reading-progress')
+  if (progressBar) {
+    let rafId = 0
+    const syncProgress = () => {
+      rafId = 0
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0
+      progressBar.style.transform = `scaleX(${ratio})`
     }
-    syncScroll()
-    window.addEventListener('scroll', syncScroll, { passive: true })
-  }
-
-  // Smooth GPU-only scroll reveals (no blur repaints, respects reduced motion).
-  const revealNodes = document.querySelectorAll('.reveal')
-  if (revealNodes.length && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    document.documentElement.classList.add('js-reveal')
-    const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue
-        entry.target.classList.add('is-visible')
-        observer.unobserve(entry.target)
-      }
-    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.04 })
-    for (const node of revealNodes) {
-      if (node.getBoundingClientRect().top < window.innerHeight * 0.94) {
-        node.classList.add('is-visible')
-      } else {
-        observer.observe(node)
-      }
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(syncProgress)
     }
+    syncProgress()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll, { passive: true })
   }
 
   // Keep Butterfly in charge of the saved preference and both theme controls.
@@ -92,7 +76,6 @@
     const lock = document.querySelector('#hexo-blog-encrypt .hbe-button')
     if (lock) {
       lock.textContent = translate('重新锁定')
-      // Butterfly skips chapter navigation while this marker is present.
       lock.closest('#hexo-blog-encrypt').classList.remove('hbe-container')
     }
     const toc = document.querySelector('#card-toc .toc-content')

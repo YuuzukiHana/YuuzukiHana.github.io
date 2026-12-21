@@ -11,9 +11,10 @@
 | `AI_Wallpaper_Studio.exe` | 主程序（单页控制面板 + 本地媒体/WS 服务 + CDP 注入器） | 仅底层逻辑大改时需重新打包 |
 | `config/selectors.json` | ChatGPT / Gemini / Antigravity / DeepSeek Harness 内部透明化与毛玻璃 CSS 选择器规则 | **最常维护**（官网或客户端改版时更新） |
 | `extension/` | Chrome / Edge 内部 DOM 注入扩展（支持网页端与 PWA 端） | 仅增减域名或升级通信协议时修改 |
-| `data/settings.json` | 当前全局默认壁纸、分 AI 独立壁纸（`target_wallpapers`）、透明度、滤镜、比例、倍速与场景开关 | 自动保存，异常时可删除重置 |
+| `data/settings.json` | 当前全局默认壁纸、分 AI 独立壁纸（`target_wallpapers`）、字体自适配模式（`text_adapt`）、透明度、滤镜、比例、倍速与场景开关（原子写入） | 自动保存，异常时可删除重置 |
 | `data/history.json` | 用户历史使用过的壁纸列表 | 自动保存 |
 | `data/pixiv_cache/` | 从 Pixiv 拉取缓存的原图 | 可按需定期清理释放磁盘空间 |
+| `data/studio.log` | 仅在启动或运行异常时自动记录堆栈日志（自动截断上限 256 KB） | 排障时查看，正常运行时不会生成 |
 
 ## 2. 首次部署与接入步骤（真正内部 DOM 注入，非顶层贴图）
 
@@ -29,9 +30,11 @@
 - 直接打开 `AI_Wallpaper_Studio.exe`，在中间「3. 选择应用场景与一键启动」的对应客户端卡片上点击 **`▶ 启动`** 即可：
   - **客户端 GPT**：自动检测本机系统代理并注入 `HTTPS_PROXY` / `NODE_USE_ENV_PROXY` / `NO_PROXY`（保障 ChatGPT Work 本机执行器正常连接），以独立脱离进程方式带 `--remote-debugging-port=9222` 启动或唤醒前台，并自动注入壁纸。
   - **客户端 Gemini**：独立脱离启动 Edge 应用窗口（专用 Profile + CDP `9223`）并自动注入壁纸。
-  - **客户端 Antigravity**：以独立脱离进程方式带 `--remote-debugging-port=9224` 启动或唤醒前台，并自动注入壁纸（保留右上角最小化/最大化/关闭按钮）。
+  - **客户端 Antigravity**：以独立脱离进程方式带 `--lang=zh-CN --remote-debugging-port=9224` 启动或唤醒前台，自动注入壁纸并在检测到本机 `Antigravity-Hans` 时同步注入主界面与 Swarm 面板中文汉化（保留右上角最小化/最大化/关闭按钮）。
   - **DeepSeek Harness**：自动拉起本地 `127.0.0.1:3080` 服务（含 V8 编译缓存加速）并打开独立 Edge 应用窗口（CDP `9225`）自动注入壁纸；也可按需安装原生 DSH 插件 `%USERPROFILE%\Documents\deepseek-harness\default-workspace\ai-wallpaper-studio-bridge`。
 - 所有被启动的客户端均与控制端完全进程脱离（`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP`），**关闭 AI Wallpaper Studio 也不会关闭已打开的 AI 客户端**。
+- **全端字体对比度自适配**：支持图片与动态循环视频的实时亮度采样，在浅色壁纸下自动切换深色文字与浅色毛玻璃、在深色壁纸下自动提亮灰字并按画面反差叠加微描边保护，也可在控制端右侧手动切换为强制深色字、强制浅色字或关闭。
+- **单实例保护与自愈启动**：内置 Windows 命名互斥锁防止重复双击抢占端口；若历史进程异常卡在无窗口状态占住 `23333` 端口，再次双击会自动清理旧僵死进程并恢复正常界面。
 
 ## 3. 高频问题人工维护手册
 
@@ -69,8 +72,10 @@
 python -m pip install -r requirements.txt
 pyinstaller --noconfirm --onefile --windowed ^
   --name "AI_Wallpaper_Studio" ^
+  --icon "assets\app.ico" ^
   --add-data "frontend;frontend" ^
   --add-data "config;config" ^
   --add-data "extension;extension" ^
+  --add-data "assets;assets" ^
   app.py
 ```

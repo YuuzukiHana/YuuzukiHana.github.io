@@ -101,8 +101,60 @@ def _run_hidden_ps(script: str, timeout: float = 12.0) -> Tuple[int, str]:
     return proc.returncode, (proc.stdout or "").strip()
 
 
+def _enum_win_processes(exe_name_lower: str) -> List[Tuple[int, int, int]]:
+    """Fast Win32 Toolhelp32 process enumeration: returns [(pid, ppid, threads), ...] in <1 ms."""
+    if not sys.platform.startswith("win"):
+        return []
+    import ctypes.wintypes as wt
+
+    TH32CS_SNAPPROCESS = 0x00000002
+    INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value
+
+    class PROCESSENTRY32W(ctypes.Structure):
+        _fields_ = [
+            ("dwSize", wt.DWORD),
+            ("cntUsage", wt.DWORD),
+            ("th32ProcessID", wt.DWORD),
+            ("th32DefaultHeapID", ctypes.c_size_t),
+            ("th32ModuleID", wt.DWORD),
+            ("cntThreads", wt.DWORD),
+            ("th32ParentProcessID", wt.DWORD),
+            ("pcPriClassBase", ctypes.c_long),
+            ("dwFlags", wt.DWORD),
+            ("szExeFile", ctypes.c_wchar * 260),
+        ]
+
+    kernel32 = ctypes.windll.kernel32
+    kernel32.CreateToolhelp32Snapshot.restype = ctypes.c_void_p
+    kernel32.CreateToolhelp32Snapshot.argtypes = [wt.DWORD, wt.DWORD]
+    kernel32.Process32FirstW.argtypes = [ctypes.c_void_p, ctypes.POINTER(PROCESSENTRY32W)]
+    kernel32.Process32NextW.argtypes = [ctypes.c_void_p, ctypes.POINTER(PROCESSENTRY32W)]
+    kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+
+    snap = kernel32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
+    if not snap or snap == INVALID_HANDLE_VALUE:
+        return []
+    out: List[Tuple[int, int, int]] = []
+    try:
+        pe = PROCESSENTRY32W()
+        pe.dwSize = ctypes.sizeof(PROCESSENTRY32W)
+        ok = kernel32.Process32FirstW(snap, ctypes.byref(pe))
+        while ok:
+            if pe.szExeFile.lower() == exe_name_lower:
+                out.append((int(pe.th32ProcessID), int(pe.th32ParentProcessID), int(pe.cntThreads)))
+            ok = kernel32.Process32NextW(snap, ctypes.byref(pe))
+    finally:
+        kernel32.CloseHandle(snap)
+    return out
+
+
 def _get_live_pids(proc_name: str) -> List[int]:
     """Return PIDs of live processes with Threads.Count > 0 (ignoring 0-thread Windows zombies)."""
+    if sys.platform.startswith("win"):
+        exe_lower = proc_name.lower()
+        if not exe_lower.endswith(".exe"):
+            exe_lower += ".exe"
+        return [pid for pid, _ppid, threads in _enum_win_processes(exe_lower) if threads > 0]
     safe_name = proc_name.replace("'", "''")
     rc, out = _run_hidden_ps(
         f"@(Get-Process -Name '{safe_name}' -ErrorAction SilentlyContinue | "
@@ -119,11 +171,63 @@ def _get_live_pids(proc_name: str) -> List[int]:
     return pids
 
 
-def _activate_windows_by_name(proc_name: str) -> bool:
-    """Restore and bring any visible/minimized top-level window of proc_name to foreground."""
+def _get_process_start_unix(pid: int) -> float:
+    """Return process creation time as Unix timestamp via Win32 GetProcessTimes (0.0 on failure)."""
+    if not sys.platform.startswith("win"):
+        return 0.0
+    import ctypes.wintypes as wt
+
+    PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+    kernel32 = ctypes.windll.kernel32
+    kernel32.OpenProcess.restype = ctypes.c_void_p
+    kernel32.OpenProcess.argtypes = [wt.DWORD, wt.BOOL, wt.DWORD]
+    kernel32.GetProcessTimes.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(wt.FILETIME),
+        ctypes.POINTER(wt.FILETIME),
+        ctypes.POINTER(wt.FILETIME),
+        ctypes.POINTER(wt.FILETIME),
+    ]
+    kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+    h = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+    if not h:
+        return 0.0
+    try:
+        ct, et, kt, ut = wt.FILETIME(), wt.FILETIME(), wt.FILETIME(), wt.FILETIME()
+        if not kernel32.GetProcessTimes(h, ctypes.byref(ct), ctypes.byref(et), ctypes.byref(kt), ctypes.byref(ut)):
+            return 0.0
+        ticks = (int(ct.dwHighDateTime) << 32) | int(ct.dwLowDateTime)
+        # Windows FILETIME epoch (1601-01-01) -> Unix epoch (1970-01-01)
+        return ticks / 10_000_000.0 - 11644473600.0
+    finally:
+        kernel32.CloseHandle(h)
+
+
+def _find_chatgpt_main_pid() -> Tuple[Optional[int], float]:
+    """Find the live ChatGPT.exe browser main PID (whose parent is not another ChatGPT.exe)."""
+    procs = [(pid, ppid) for pid, ppid, threads in _enum_win_processes("chatgpt.exe") if threads > 0]
+    if not procs:
+        return None, 0.0
+    pid_set = {pid for pid, _ in procs}
+    roots = [pid for pid, ppid in procs if ppid not in pid_set]
+    candidates = roots or [procs[0][0]]
+    # Pick the newest root if more than one briefly overlaps
+    best_pid = max(candidates, key=_get_process_start_unix)
+    return best_pid, _get_process_start_unix(best_pid)
+
+
+def _activate_windows_by_name(proc_name: str, *, exclude_self: bool = False) -> bool:
+    """Restore and bring any visible/minimized top-level window of proc_name to foreground.
+
+    Explicitly ignores hidden helper windows (such as 'PyInstaller Onefile Hidden Window')
+    so a launcher never mistakenly treats an invisible helper window as an active GUI.
+    """
     if not sys.platform.startswith("win"):
         return False
     pids = set(_get_live_pids(proc_name))
+    if exclude_self:
+        pids.discard(os.getpid())
+        pids.discard(os.getppid())
     if not pids:
         return False
     try:
@@ -137,9 +241,15 @@ def _activate_windows_by_name(proc_name: str) -> bool:
             pid = ctypes.c_ulong()
             user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
             if pid.value in pids and user32.GetWindow(hwnd, 4) == 0:  # GW_OWNER == 0
+                if not user32.IsWindowVisible(hwnd):
+                    return True
                 length = user32.GetWindowTextLengthW(hwnd)
                 if length > 0:
-                    found_hwnds.append(int(hwnd))
+                    buf = ctypes.create_unicode_buffer(length + 1)
+                    user32.GetWindowTextW(hwnd, buf, length + 1)
+                    title = buf.value.strip()
+                    if title and "PyInstaller" not in title:
+                        found_hwnds.append(int(hwnd))
             return True
 
         user32.EnumWindows(enum_cb, 0)
@@ -245,6 +355,130 @@ def _find_antigravity_exe() -> Optional[str]:
     return None
 
 
+def _find_antigravity_hans_exe() -> Optional[str]:
+    candidates = [
+        os.path.join(os.environ.get("LOCALAPPDATA", ""), r"Programs\Antigravity-Hans\antigravity-hans.exe"),
+        os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), r"Antigravity-Hans\antigravity-hans.exe"),
+        os.path.join(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"), r"Antigravity-Hans\antigravity-hans.exe"),
+    ]
+    for p in candidates:
+        if p and Path(p).exists():
+            return p
+    return shutil.which("antigravity-hans")
+
+
+_HANS_OVERLAY_CACHE: Optional[Tuple[Tuple[Any, ...], Dict[str, str]]] = None
+
+
+def _extract_embedded_iife(data: bytes, anchor: bytes, *, max_back: int = 2048, max_len: int = 2_000_000) -> str:
+    """Extract an embedded `(() => { ... })();` JS bundle surrounding `anchor` from a Go binary."""
+    search_from = 0
+    while True:
+        pos = data.find(anchor, search_from)
+        if pos == -1:
+            return ""
+        start = data.rfind(b"(() => {", max(0, pos - max_back), pos)
+        if start != -1:
+            end = data.find(b"})();", pos, min(len(data), start + max_len))
+            if end != -1:
+                try:
+                    return data[start : end + 5].decode("utf-8")
+                except UnicodeDecodeError:
+                    pass
+        search_from = pos + len(anchor)
+
+
+def load_antigravity_zh_overlays() -> Dict[str, str]:
+    """Load official Antigravity-Hans Chinese UI overlays (main Hub + Swarm panel).
+
+    Reads external overlay files beside `antigravity-hans.exe` if present, otherwise
+    extracts the embedded scripts directly from the user's installed `antigravity-hans.exe`.
+    Cached by file signature so updates to `antigravity-hans.exe` are picked up automatically.
+    """
+    global _HANS_OVERLAY_CACHE
+    hans_exe = _find_antigravity_hans_exe()
+    if not hans_exe:
+        return {}
+    exe_path = Path(hans_exe)
+    ext_main = exe_path.parent / "antigravity-hans-overlay.js"
+    ext_swarm = exe_path.parent / "antigravity-hans-swarm-overlay.js"
+
+    def _sig(p: Path) -> Tuple[str, int, int]:
+        if not p.exists():
+            return (str(p), 0, 0)
+        st = p.stat()
+        return (str(p), st.st_mtime_ns, st.st_size)
+
+    sig = (_sig(exe_path), _sig(ext_main), _sig(ext_swarm))
+    if _HANS_OVERLAY_CACHE is not None and _HANS_OVERLAY_CACHE[0] == sig:
+        return dict(_HANS_OVERLAY_CACHE[1])
+
+    result: Dict[str, str] = {}
+    if ext_main.exists():
+        try:
+            result["overlay"] = ext_main.read_text(encoding="utf-8")
+        except Exception:
+            pass
+    if ext_swarm.exists():
+        try:
+            result["swarm"] = ext_swarm.read_text(encoding="utf-8")
+        except Exception:
+            pass
+
+    if "overlay" not in result or "swarm" not in result:
+        try:
+            raw = exe_path.read_bytes()
+        except Exception:
+            raw = b""
+        if raw:
+            if "overlay" not in result:
+                # Prefer the main app overlay (contains mountToggleUI & fingerprint 'app-...')
+                main_js = _extract_embedded_iife(
+                    raw, b"window.__antigravityZhPatchRequestedFingerprint || 'app-", max_back=512
+                )
+                if not main_js:
+                    main_js = _extract_embedded_iife(raw, b"function mountToggleUI()", max_back=1_500_000)
+                if main_js:
+                    result["overlay"] = main_js
+            if "swarm" not in result:
+                swarm_js = _extract_embedded_iife(
+                    raw, b'const hostPattern = new RegExp("^swarm--swarm_board-', max_back=256
+                )
+                if not swarm_js:
+                    swarm_js = _extract_embedded_iife(raw, b"^swarm--swarm_board-[a-z0-9]{1,16}$", max_back=512)
+                if swarm_js:
+                    result["swarm"] = swarm_js
+
+    _HANS_OVERLAY_CACHE = (sig, dict(result))
+    return result
+
+
+def _stop_conflicting_antigravity_hans() -> None:
+    """Stop any running antigravity-hans monitor so it cannot revoke Studio's Chinese overlay.
+
+    When Antigravity's `resources` folder is an NTFS junction to another drive, antigravity-hans's
+    `pathWithinDir` check resolves `language_server.exe` outside the install root and actively
+    runs `window.__antigravityZhPatchCleanup()` every 2s. Stopping it prevents that conflict.
+    """
+    if not _get_live_pids("antigravity-hans"):
+        return
+    hans_exe = _find_antigravity_hans_exe()
+    if hans_exe:
+        try:
+            subprocess.run(
+                [hans_exe, "--stop"],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=6.0,
+                creationflags=CREATE_NO_WINDOW if sys.platform.startswith("win") else 0,
+            )
+        except Exception:
+            pass
+    if _get_live_pids("antigravity-hans"):
+        _stop_live_processes("antigravity-hans", None)
+
+
 def _get_work_proxy_env() -> Tuple[Optional[Dict[str, str]], str]:
     """Read Windows HKCU system proxy (127.0.0.1:<port>) for ChatGPT Work local executor."""
     if not sys.platform.startswith("win"):
@@ -276,6 +510,11 @@ def _get_work_proxy_env() -> Tuple[Optional[Dict[str, str]], str]:
 
     proxy_url = f"http://127.0.0.1:{port}"
     env = os.environ.copy()
+    # Drop broken CA bundle paths inherited from parent tools so local Work executor doesn't fail TLS init
+    for ca_var in ("SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE"):
+        ca_val = env.get(ca_var)
+        if ca_val and not Path(ca_val).exists():
+            env.pop(ca_var, None)
     env["HTTPS_PROXY"] = proxy_url
     env["HTTP_PROXY"] = proxy_url
     env["NODE_USE_ENV_PROXY"] = "1"
@@ -287,13 +526,19 @@ def _get_work_proxy_env() -> Tuple[Optional[Dict[str, str]], str]:
     return env, proxy_url
 
 
+_CHATGPT_PKG_CACHE: Optional[Dict[str, str]] = None
+
+
 def _get_chatgpt_pkg_info() -> Tuple[Optional[Dict[str, str]], str]:
+    global _CHATGPT_PKG_CACHE
     alias_path = os.path.join(
         os.environ.get("LOCALAPPDATA", ""),
         r"Microsoft\WindowsApps\chatgpt-desktop.exe",
     )
     if not Path(alias_path).exists():
         return None, "未找到 chatgpt-desktop.exe，请在 Windows 应用执行别名中启用它。"
+    if _CHATGPT_PKG_CACHE and Path(_CHATGPT_PKG_CACHE.get("ExePath", "")).exists():
+        return dict(_CHATGPT_PKG_CACHE), ""
     rc, out = _run_hidden_ps(
         "$pkg = Get-AppxPackage -Name OpenAI.Codex | Sort-Object Version -Descending | Select-Object -First 1; "
         "if ($pkg) { @{InstallLocation=$pkg.InstallLocation; PackageFamilyName=$pkg.PackageFamilyName; Version=[string]$pkg.Version} | ConvertTo-Json -Compress }"
@@ -304,6 +549,7 @@ def _get_chatgpt_pkg_info() -> Tuple[Optional[Dict[str, str]], str]:
         info = json.loads(out)
         info["AliasPath"] = alias_path
         info["ExePath"] = os.path.join(info["InstallLocation"], r"app\ChatGPT.exe")
+        _CHATGPT_PKG_CACHE = dict(info)
         return info, ""
     except Exception as exc:
         return None, f"解析 ChatGPT 安装信息失败: {exc}"
@@ -312,22 +558,19 @@ def _get_chatgpt_pkg_info() -> Tuple[Optional[Dict[str, str]], str]:
 def _check_chatgpt_work_state(pkg_info: Dict[str, str]) -> str:
     """Check whether ChatGPT's live main process has connected its Local Work executor.
 
+    Pure Python + Win32 Toolhelp32 (1 ms, zero PowerShell/WMI overhead during startup!).
     Returns ASCII token: 'CONNECTED', 'DISCONNECTED', 'PENDING', or 'STOPPED'.
     """
-    esc_exe = pkg_info["ExePath"].replace("'", "''")
-    script = (
-        "$main = Get-CimInstance Win32_Process -Filter \"Name='ChatGPT.exe'\" -ErrorAction SilentlyContinue | "
-        f"Where-Object {{ $_.ThreadCount -gt 0 -and (!$_.ExecutablePath -or $_.ExecutablePath -eq '{esc_exe}') -and (!$_.CommandLine -or $_.CommandLine -notmatch ' --type=') }} | "
-        "Select-Object -First 1; "
-        "if ($main) { Write-Output ($main.ProcessId.ToString() + '|' + $main.CreationDate.ToUniversalTime().ToString('yyyy/MM/dd') + '|' + [int][DateTimeOffset]::new($main.CreationDate).ToUnixTimeSeconds()) }"
-    )
-    rc, out = _run_hidden_ps(script, timeout=8.0)
-    if rc != 0 or not out or "|" not in out:
+    main_pid_int, created_ts_f = _find_chatgpt_main_pid()
+    if main_pid_int is None:
         return "STOPPED"
-    parts = out.splitlines()[-1].strip().split("|")
-    main_pid = parts[0]
-    created_day = parts[1].replace("/", os.sep)
-    created_ts = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 0
+    main_pid = str(main_pid_int)
+    created_ts = int(created_ts_f)
+    created_day = (
+        time.strftime(f"%Y{os.sep}%m{os.sep}%d", time.gmtime(created_ts))
+        if created_ts > 0
+        else time.strftime(f"%Y{os.sep}%m{os.sep}%d", time.gmtime())
+    )
 
     local_app = Path(os.environ.get("LOCALAPPDATA", ""))
     pfn = pkg_info["PackageFamilyName"]
@@ -356,11 +599,11 @@ def _check_chatgpt_work_state(pkg_info: Dict[str, str]) -> str:
                 try:
                     if created_ts and f.stat().st_mtime < created_ts - 3:
                         continue
-                    # Read tail 256 KB in pure Python (instant!)
+                    # Read tail 1 MB in pure Python so long-running sessions keep their Work connection record
                     with open(f, "rb") as fp:
                         fp.seek(0, os.SEEK_END)
                         size = fp.tell()
-                        fp.seek(max(0, size - 262144))
+                        fp.seek(max(0, size - 1048576))
                         chunk = fp.read().decode("utf-8", errors="ignore")
                     matches = [ln for ln in chunk.splitlines() if pat.search(ln)]
                     if matches:
@@ -384,6 +627,40 @@ WORK_STATE_LABELS = {
     "PENDING": "等待连接记录",
     "STOPPED": "未启动",
 }
+
+
+async def _cdp_close_browser(port: int) -> bool:
+    """Ask a responsive Chromium/Owl browser over CDP to close windows & flush profile state cleanly."""
+    try:
+        async with ClientSession(trust_env=False) as session:
+            async with session.get(f"http://127.0.0.1:{port}/json/version", timeout=1.8) as resp:
+                if resp.status != 200:
+                    return False
+                info = await resp.json()
+            ws_url = info.get("webSocketDebuggerUrl")
+            if not ws_url:
+                return False
+            async with session.ws_connect(ws_url, timeout=2.5) as ws:
+                await ws.send_json({"id": 1, "method": "Browser.close"})
+                await asyncio.sleep(0.35)
+            return True
+    except Exception:
+        return False
+
+
+def _chatgpt_lockfile_path(pkg_info: Dict[str, str]) -> Path:
+    local_app = Path(os.environ.get("LOCALAPPDATA", ""))
+    return (
+        local_app
+        / "Packages"
+        / pkg_info["PackageFamilyName"]
+        / "LocalCache"
+        / "Roaming"
+        / "Codex"
+        / "web"
+        / "chatgpt-desktop"
+        / "lockfile"
+    )
 
 
 async def _cdp_has_target(port: int, predicate: Callable[[Dict[str, Any]], bool]) -> bool:
@@ -492,6 +769,15 @@ async def launch_chatgpt(
     cdp_ready = await _cdp_has_target(cdp_port, _is_chatgpt_cdp)
     work_state = await loop.run_in_executor(None, _check_chatgpt_work_state, pkg_info) if live_pids else "STOPPED"
 
+    # If ChatGPT is already running with CDP ready and Work is still initializing, wait briefly
+    # instead of needlessly killing a healthy instance.
+    if live_pids and cdp_ready and work_state == "PENDING":
+        for _ in range(3):
+            await asyncio.sleep(1.5)
+            work_state = await loop.run_in_executor(None, _check_chatgpt_work_state, pkg_info)
+            if work_state == "CONNECTED":
+                break
+
     if live_pids and cdp_ready and work_state == "CONNECTED":
         # Already healthy: wake/bring existing window to front (even from tray) without killing Work!
         spawn_detached(pkg_info["AliasPath"], [], cwd=str(Path(pkg_info["ExePath"]).parent), env=env)
@@ -503,20 +789,34 @@ async def launch_chatgpt(
             "message": f"ChatGPT 已唤醒到前台（代理 {proxy_info} · CDP {cdp_port} 就绪 · Work 已连接 · {inj_note}）",
         }
 
+    lockfile_path = _chatgpt_lockfile_path(pkg_info)
     if live_pids:
+        # Flush open pages/preferences via CDP before stopping tray-resident process to avoid profile corruption
+        if cdp_ready:
+            await _cdp_close_browser(cdp_port)
+            await asyncio.sleep(1.2)
         ok_stop, stop_msg = await loop.run_in_executor(
             None, _stop_live_processes, "ChatGPT", pkg_info["InstallLocation"]
         )
         if not ok_stop:
             return {"ok": False, "message": stop_msg}
-        for _ in range(10):
-            if not _is_port_listening(cdp_port):
+        for _ in range(15):
+            if not _is_port_listening(cdp_port) and not lockfile_path.exists():
                 break
             await asyncio.sleep(0.4)
 
     if _is_port_listening(cdp_port):
         return {"ok": False, "message": f"端口 {cdp_port} 正被其他程序占用，请先释放后再试。"}
 
+    if lockfile_path.exists():
+        # Wait a moment more for StorageService / crashpad handles to release Chromium's lockfile
+        for _ in range(10):
+            if not lockfile_path.exists():
+                break
+            await asyncio.sleep(0.3)
+
+    cdp_ready = False
+    work_state = "PENDING"
     spawn_detached(
         pkg_info["AliasPath"],
         [f"--remote-debugging-address=127.0.0.1", f"--remote-debugging-port={cdp_port}"],
@@ -526,13 +826,23 @@ async def launch_chatgpt(
 
     deadline = time.time() + 55.0
     injected = False
+    activated = False
+    port_listening_since: Optional[float] = None
     while time.time() < deadline:
-        await asyncio.sleep(1.5)
+        await asyncio.sleep(0.35 if not cdp_ready else 0.5)
         if not cdp_ready:
             cdp_ready = await _cdp_has_target(cdp_port, _is_chatgpt_cdp)
+            if not cdp_ready and _is_port_listening(cdp_port):
+                if port_listening_since is None:
+                    port_listening_since = time.time()
+            else:
+                port_listening_since = None
         if cdp_ready and not injected:
             inj = await inject_port_cb(cdp_port)
             injected = bool(inj.get("ok"))
+        if cdp_ready and not activated:
+            await loop.run_in_executor(None, _activate_windows_by_name, "ChatGPT")
+            activated = True
         work_state = await loop.run_in_executor(None, _check_chatgpt_work_state, pkg_info)
         if cdp_ready and work_state == "CONNECTED":
             break
@@ -541,7 +851,8 @@ async def launch_chatgpt(
         inj = await inject_port_cb(cdp_port)
         injected = bool(inj.get("ok"))
 
-    await loop.run_in_executor(None, _activate_windows_by_name, "ChatGPT")
+    if not activated:
+        await loop.run_in_executor(None, _activate_windows_by_name, "ChatGPT")
     work_label = WORK_STATE_LABELS.get(work_state, work_state)
     if cdp_ready and work_state == "CONNECTED":
         return {
@@ -553,6 +864,11 @@ async def launch_chatgpt(
             "ok": True,
             "message": f"ChatGPT 已启动且 CDP {cdp_port} 就绪（Work 当前状态：{work_label}，请稍候或在客户端内查看）",
         }
+    if port_listening_since is not None and (time.time() - port_listening_since) >= 15.0:
+        return {
+            "ok": False,
+            "message": f"ChatGPT 调试端口 {cdp_port} 已监听但页面无响应（可能被启动弹窗阻塞，请检查是否有系统/个人资料提示弹窗后重试）。",
+        }
     return {"ok": False, "message": f"ChatGPT 启动超时（CDP {cdp_port} 未就绪，Work：{work_label}）"}
 
 
@@ -563,6 +879,13 @@ async def launch_gemini(
     edge = _find_edge_exe()
     if not edge:
         return {"ok": False, "message": "未找到 Microsoft Edge，请先安装 Edge。"}
+
+    if await _cdp_has_target(cdp_port, _is_gemini_cdp):
+        inj = await inject_port_cb(cdp_port)
+        return {
+            "ok": True,
+            "message": f"Gemini 独立窗口已在运行（CDP {cdp_port} 就绪 · {'壁纸已同步' if inj.get('ok') else '可点击注入'}）",
+        }
 
     profile = Path(os.environ.get("LOCALAPPDATA", "")) / "AI_Wallpaper_Studio" / "edge-gemini-profile"
     profile.mkdir(parents=True, exist_ok=True)
@@ -606,6 +929,8 @@ async def launch_antigravity(
     if not exe:
         return {"ok": False, "message": "未找到 Antigravity.exe，请确认已安装 Antigravity。"}
 
+    await loop.run_in_executor(None, _stop_conflicting_antigravity_hans)
+
     live_pids = await loop.run_in_executor(None, _get_live_pids, "Antigravity")
     cdp_ready = await _cdp_has_target(cdp_port, lambda t: _is_antigravity_cdp(t, studio_port))
 
@@ -613,9 +938,11 @@ async def launch_antigravity(
         spawn_detached(exe, [], cwd=str(Path(exe).parent))
         await loop.run_in_executor(None, _activate_windows_by_name, "Antigravity")
         inj = await inject_port_cb(cdp_port)
+        zh_note = "中文汉化已加载" if inj.get("zh_injected") else "未检测到汉化包"
+        wp_note = "壁纸已同步" if inj.get("ok") else "可点击注入"
         return {
             "ok": True,
-            "message": f"Antigravity 已唤醒到前台（CDP {cdp_port} 就绪 · {'壁纸已同步' if inj.get('ok') else '可点击注入'}）",
+            "message": f"Antigravity 中文版已唤醒到前台（CDP {cdp_port} 就绪 · {zh_note} · {wp_note}）",
         }
 
     if live_pids:
@@ -632,7 +959,11 @@ async def launch_antigravity(
 
     spawn_detached(
         exe,
-        ["--remote-debugging-address=127.0.0.1", f"--remote-debugging-port={cdp_port}"],
+        [
+            "--lang=zh-CN",
+            "--remote-debugging-address=127.0.0.1",
+            f"--remote-debugging-port={cdp_port}",
+        ],
         cwd=str(Path(exe).parent),
     )
 
@@ -646,9 +977,11 @@ async def launch_antigravity(
 
     if ready:
         inj = await inject_port_cb(cdp_port)
+        zh_note = "中文汉化已加载" if inj.get("zh_injected") else "未检测到汉化包"
+        wp_note = "壁纸已注入" if inj.get("ok") else "可点击注入"
         return {
             "ok": True,
-            "message": f"Antigravity 已启动（CDP {cdp_port} 就绪 · {'壁纸已注入' if inj.get('ok') else '可点击注入'}）",
+            "message": f"Antigravity 中文版已启动（CDP {cdp_port} 就绪 · {zh_note} · {wp_note}）",
         }
     return {"ok": False, "message": f"Antigravity 启动超时，未检测到 CDP {cdp_port} 主窗口。"}
 
@@ -729,6 +1062,13 @@ async def launch_dsh(
 
         if not url:
             return {"ok": False, "message": f"DeepSeek Harness 服务在 45 秒内未就绪，请检查 {runtime_dir / 'server-errors.log'}"}
+
+    if await _cdp_has_target(cdp_port, _is_dsh_cdp):
+        inj = await inject_port_cb(cdp_port)
+        return {
+            "ok": True,
+            "message": f"DeepSeek Harness 窗口已在运行（127.0.0.1:3080 · {'壁纸已同步' if inj.get('ok') else '可点击注入'}）",
+        }
 
     edge_profile = Path(os.environ.get("LOCALAPPDATA", "")) / "AI_Wallpaper_Studio" / "edge-dsh-profile"
     edge_profile.mkdir(parents=True, exist_ok=True)

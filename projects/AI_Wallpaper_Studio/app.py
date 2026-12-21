@@ -1,24 +1,28 @@
 import asyncio
 import hashlib
 import json
+import logging
 import mimetypes
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import threading
 import time
+import traceback
 import urllib.parse
 import webbrowser
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from aiohttp import ClientSession, WSMsgType, web
 
 import launcher
 
 PORT = 23333
+SERVER_START_TS = time.time()
 CDP_PORT = 9222
 # The Windows ChatGPT client exposes CDP on 9222. Google's own Gemini desktop app
 # refuses to start with any debugging switch, so Gemini runs as an Edge app-mode
@@ -50,8 +54,56 @@ def app_dir() -> Path:
     return Path(__file__).resolve().parent
 
 
+def _log_path() -> Path:
+    return app_dir() / "data" / "studio.log"
+
+
+def log_error(context: str, exc: Optional[BaseException] = None) -> None:
+    """Append timestamped diagnostic entry to data/studio.log (auto-trimmed to <=256 KB)."""
+    try:
+        lp = _log_path()
+        lp.parent.mkdir(parents=True, exist_ok=True)
+        if lp.exists() and lp.stat().st_size > 262_144:
+            tail = lp.read_bytes()[-131_072:]
+            lp.write_bytes(tail)
+        ts = time.strftime("%Y-%m-%d %H:%M:%S")
+        body = f"[{ts}] {context}\n"
+        if exc is not None:
+            body += "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
+        with open(lp, "a", encoding="utf-8") as fp:
+            fp.write(body)
+    except Exception:
+        pass
+
+
+def _parse_ver_tuple(ver: str) -> Tuple[int, ...]:
+    nums = re.findall(r"\d+", str(ver or ""))
+    return tuple(int(n) for n in nums) if nums else (0,)
+
+
+def _extract_content_version(path: Path) -> str:
+    if not path.exists():
+        return ""
+    try:
+        head = path.read_text(encoding="utf-8", errors="ignore")[:1024]
+        m = re.search(r'STUDIO_VERSION\s*=\s*"([^"]+)"', head)
+        return m.group(1) if m else ""
+    except Exception:
+        return ""
+
+
+def _extract_selectors_version(path: Path) -> str:
+    if not path.exists():
+        return ""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8", errors="ignore"))
+        return str(data.get("version") or "")
+    except Exception:
+        return ""
+
+
 def ensure_runtime_files() -> None:
-    """On first launch of single-file EXE, extract editable config & browser extension."""
+    """Ensure writable data/, config/, and extension/ exist and stay synced with newer bundled versions."""
     root = app_dir()
     (root / "data" / "pixiv_cache").mkdir(parents=True, exist_ok=True)
     for folder in ("config", "extension"):
@@ -59,6 +111,31 @@ def ensure_runtime_files() -> None:
         src = resource_path(folder)
         if not dst.exists() and src.exists():
             shutil.copytree(src, dst)
+
+    # Auto-upgrade extension/content.js & manifest.json when bundled EXE carries a newer version
+    try:
+        src_js = resource_path("extension/content.js")
+        dst_js = root / "extension" / "content.js"
+        if src_js.exists() and src_js.resolve() != dst_js.resolve():
+            if not dst_js.exists() or _parse_ver_tuple(_extract_content_version(src_js)) > _parse_ver_tuple(_extract_content_version(dst_js)):
+                dst_js.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src_js, dst_js)
+                src_mf = resource_path("extension/manifest.json")
+                if src_mf.exists():
+                    shutil.copy2(src_mf, root / "extension" / "manifest.json")
+    except Exception as exc:
+        log_error("ensure_runtime_files(extension) failed", exc)
+
+    # Auto-upgrade config/selectors.json when bundled EXE carries a newer version
+    try:
+        src_sel = resource_path("config/selectors.json")
+        dst_sel = root / "config" / "selectors.json"
+        if src_sel.exists() and src_sel.resolve() != dst_sel.resolve():
+            if not dst_sel.exists() or _parse_ver_tuple(_extract_selectors_version(src_sel)) > _parse_ver_tuple(_extract_selectors_version(dst_sel)):
+                dst_sel.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src_sel, dst_sel)
+    except Exception as exc:
+        log_error("ensure_runtime_files(selectors) failed", exc)
 
 
 DEFAULT_SETTINGS: Dict[str, Any] = {
@@ -86,6 +163,7 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
     "pos_y": 50,
     "playback_rate": 1.0,
     "paused": False,
+    "text_adapt": "auto",
 }
 
 
@@ -159,10 +237,15 @@ class StudioState:
                 return default
         return default
 
-    def save(self) -> None:
+    def _atomic_write_json(self, path: Path, obj: Any) -> None:
         self.data_dir.mkdir(parents=True, exist_ok=True)
-        self.settings_file.write_text(json.dumps(self.settings, ensure_ascii=False, indent=2), encoding="utf-8")
-        self.history_file.write_text(json.dumps(self.history, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp = path.with_suffix(path.suffix + ".tmp")
+        tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(tmp, path)
+
+    def save(self) -> None:
+        self._atomic_write_json(self.settings_file, self.settings)
+        self._atomic_write_json(self.history_file, self.history)
 
     def reload_selectors(self) -> None:
         self.selectors = self._load_json(self.selectors_file, {})
@@ -307,15 +390,24 @@ def create_web_app(state: StudioState) -> web.Application:
         html = resource_path("frontend/index.html").read_text(encoding="utf-8")
         return web.Response(text=html, content_type="text/html")
 
+    async def _read_json(request: web.Request) -> Dict[str, Any]:
+        try:
+            data = await request.json()
+            return data if isinstance(data, dict) else {}
+        except Exception:
+            return {}
+
     async def api_state(_request: web.Request) -> web.Response:
         return web.json_response({
+            "pid": os.getpid(),
+            "uptime": round(max(0.0, time.time() - SERVER_START_TS), 2),
             "settings": state.settings,
             "history": state.history,
             "connected": sorted(set(state.ws_clients.values())),
         })
 
     async def api_settings(request: web.Request) -> web.Response:
-        patch = await request.json()
+        patch = await _read_json(request)
         for k, v in patch.items():
             state.settings[k] = v
         state.save()
@@ -323,7 +415,7 @@ def create_web_app(state: StudioState) -> web.Application:
         return web.json_response({"ok": True, "settings": state.settings})
 
     async def api_local_path(request: web.Request) -> web.Response:
-        body = await request.json()
+        body = await _read_json(request)
         raw = str(body.get("path", "")).strip().strip('"')
         target = state.normalize_target(body.get("target"))
         p = Path(raw)
@@ -335,16 +427,73 @@ def create_web_app(state: StudioState) -> web.Application:
         await state.broadcast()
         return web.json_response({"ok": True, "target": target})
 
+    def _pick_file_dialog_win32() -> Optional[str]:
+        """Thread-safe native Win32 file picker (never invokes Tk on a background thread)."""
+        import ctypes
+        import ctypes.wintypes as wt
+
+        OFN_FILEMUSTEXIST = 0x00001000
+        OFN_PATHMUSTEXIST = 0x00000800
+        OFN_NOCHANGEDIR = 0x00000008
+        OFN_EXPLORER = 0x00080000
+
+        class OPENFILENAMEW(ctypes.Structure):
+            _fields_ = [
+                ("lStructSize", wt.DWORD),
+                ("hwndOwner", wt.HWND),
+                ("hInstance", wt.HINSTANCE),
+                ("lpstrFilter", wt.LPCWSTR),
+                ("lpstrCustomFilter", wt.LPWSTR),
+                ("nMaxCustFilter", wt.DWORD),
+                ("nFilterIndex", wt.DWORD),
+                ("lpstrFile", wt.LPWSTR),
+                ("nMaxFile", wt.DWORD),
+                ("lpstrFileTitle", wt.LPWSTR),
+                ("nMaxFileTitle", wt.DWORD),
+                ("lpstrInitialDir", wt.LPCWSTR),
+                ("lpstrTitle", wt.LPCWSTR),
+                ("Flags", wt.DWORD),
+                ("nFileOffset", wt.WORD),
+                ("nFileExtension", wt.WORD),
+                ("lpstrDefExt", wt.LPCWSTR),
+                ("lCustData", ctypes.c_void_p),
+                ("lpfnHook", ctypes.c_void_p),
+                ("lpTemplateName", wt.LPCWSTR),
+                ("pvReserved", ctypes.c_void_p),
+                ("dwReserved", wt.DWORD),
+                ("FlagsEx", wt.DWORD),
+            ]
+
+        buf = ctypes.create_unicode_buffer(32768)
+        filt = "壁纸文件 (*.mp4;*.webm;*.mkv;*.mov;*.jpg;*.jpeg;*.png;*.webp;*.gif)\0*.mp4;*.webm;*.mkv;*.mov;*.jpg;*.jpeg;*.png;*.webp;*.gif\0所有文件 (*.*)\0*.*\0\0"
+        ofn = OPENFILENAMEW()
+        ofn.lStructSize = ctypes.sizeof(OPENFILENAMEW)
+        ofn.hwndOwner = ctypes.windll.user32.FindWindowW(None, "AI Wallpaper Studio") or None
+        ofn.lpstrFilter = filt
+        ofn.nFilterIndex = 1
+        ofn.lpstrFile = ctypes.cast(buf, wt.LPWSTR)
+        ofn.nMaxFile = len(buf)
+        ofn.lpstrTitle = "选择壁纸图片或视频"
+        ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_EXPLORER
+
+        comdlg32 = ctypes.windll.comdlg32
+        comdlg32.GetOpenFileNameW.argtypes = [ctypes.POINTER(OPENFILENAMEW)]
+        comdlg32.GetOpenFileNameW.restype = wt.BOOL
+        if comdlg32.GetOpenFileNameW(ctypes.byref(ofn)):
+            return buf.value or None
+        return None
+
     async def api_local_pick(request: web.Request) -> web.Response:
-        target = "all"
-        try:
-            body = await request.json()
-            if isinstance(body, dict):
-                target = state.normalize_target(body.get("target"))
-        except Exception:
-            pass
+        body = await _read_json(request)
+        target = state.normalize_target(body.get("target"))
 
         def _pick() -> Optional[str]:
+            if sys.platform.startswith("win"):
+                try:
+                    return _pick_file_dialog_win32()
+                except Exception as exc:
+                    log_error("Win32 file picker failed", exc)
+                    return None
             try:
                 import tkinter as tk
                 from tkinter import filedialog
@@ -365,6 +514,8 @@ def create_web_app(state: StudioState) -> web.Application:
         if not chosen:
             return web.json_response({"ok": False, "error": ""})
         p = Path(chosen)
+        if not p.exists() or p.suffix.lower() not in (VIDEO_EXTS | IMAGE_EXTS):
+            return web.json_response({"ok": False, "error": f"不支持的文件格式: {p.suffix}"})
         state.add_wallpaper(p.name, p, "local", "本机", target=target)
         await state.broadcast()
         return web.json_response({"ok": True, "target": target})
@@ -406,7 +557,7 @@ def create_web_app(state: StudioState) -> web.Application:
         return web.json_response({"ok": True, "items": items[:120], "message": msg})
 
     async def api_we_select(request: web.Request) -> web.Response:
-        item = await request.json()
+        item = await _read_json(request)
         target = state.normalize_target(item.get("target"))
         fp = Path(item.get("file_path", ""))
         tp = Path(item.get("thumb_path", "")) if item.get("thumb_path") else None
@@ -417,7 +568,7 @@ def create_web_app(state: StudioState) -> web.Application:
         return web.json_response({"ok": True, "target": target})
 
     async def api_pixiv_fetch(request: web.Request) -> web.Response:
-        body = await request.json()
+        body = await _read_json(request)
         query = str(body.get("query", "")).strip()
         proxy = str(body.get("proxy", "")).strip() or None
         target = state.normalize_target(body.get("target"))
@@ -441,6 +592,7 @@ def create_web_app(state: StudioState) -> web.Application:
                 title = illust.get("title") or f"Pixiv_{pid}"
                 ext = Path(urllib.parse.urlparse(orig_url).path).suffix or ".jpg"
                 cache_file = app_dir() / "data" / "pixiv_cache" / f"{pid}{ext}"
+                cache_file.parent.mkdir(parents=True, exist_ok=True)
                 async with session.get(orig_url, proxy=proxy, timeout=25) as img_resp:
                     if img_resp.status != 200:
                         return web.json_response({"ok": False, "error": f"图片下载失败 (HTTP {img_resp.status})"})
@@ -452,7 +604,7 @@ def create_web_app(state: StudioState) -> web.Application:
             return web.json_response({"ok": False, "error": f"Pixiv 拉取失败: {e}"})
 
     async def api_history_select(request: web.Request) -> web.Response:
-        body = await request.json()
+        body = await _read_json(request)
         hid = body.get("id")
         target = state.normalize_target(body.get("target"))
         for item in state.history:
@@ -478,13 +630,8 @@ def create_web_app(state: StudioState) -> web.Application:
         return web.json_response({"ok": False, "error": "未找到该历史记录"})
 
     async def api_wallpaper_clear(request: web.Request) -> web.Response:
-        target = "all"
-        try:
-            body = await request.json()
-            if isinstance(body, dict):
-                target = state.normalize_target(body.get("target"))
-        except Exception:
-            pass
+        body = await _read_json(request)
+        target = state.normalize_target(body.get("target"))
         if target == "all":
             state.settings["active_wallpaper"] = None
         else:
@@ -496,7 +643,7 @@ def create_web_app(state: StudioState) -> web.Application:
         return web.json_response({"ok": True, "target": target, "settings": state.settings})
 
     async def api_history_delete(request: web.Request) -> web.Response:
-        body = await request.json()
+        body = await _read_json(request)
         hid = body.get("id")
         state.history = [h for h in state.history if h.get("id") != hid]
         if (state.settings.get("active_wallpaper") or {}).get("id") == hid:
@@ -536,11 +683,22 @@ def create_web_app(state: StudioState) -> web.Application:
         return None
 
     async def inject_cdp_ports(ports: Optional[tuple[int, ...]] = None) -> Dict[str, Any]:
-        """Inject content.js into desktop clients on the specified CDP ports."""
+        """Inject content.js (and Antigravity Chinese localization overlay) on the specified CDP ports."""
         target_ports = ports if ports is not None else CDP_PORTS
         content_script = (app_dir() / "extension" / "content.js").read_text(encoding="utf-8")
+        ver_m = re.search(r'STUDIO_VERSION\s*=\s*"([^"]+)"', content_script)
+        expected_version = ver_m.group(1) if ver_m else ""
+        zh_overlays: Dict[str, str] = {}
+        if CDP_PORT_ANTIGRAVITY in target_ports:
+            try:
+                loop = asyncio.get_running_loop()
+                await loop.run_in_executor(None, launcher._stop_conflicting_antigravity_hans)
+                zh_overlays = await loop.run_in_executor(None, launcher.load_antigravity_zh_overlays)
+            except Exception:
+                zh_overlays = {}
         injected: List[str] = []
         confirmed = 0
+        zh_injected = False
         mid = 0
 
         async def cdp_call(ws, method: str, params: Optional[Dict[str, Any]] = None, timeout: float = 8.0) -> Dict[str, Any]:
@@ -565,8 +723,11 @@ def create_web_app(state: StudioState) -> web.Application:
                     raise RuntimeError(f"{method}: CDP 连接已关闭")
 
         probe_expr = (
-            "({injected: window.__AI_WALLPAPER_STUDIO_INJECTED__ === true, "
+            "({readyState: document.readyState || 'loading', "
+            "injected: window.__AI_WALLPAPER_STUDIO_INJECTED__ === true, "
+            "version: window.__AI_WP_VERSION__ || '', "
             "wsOK: window.__AI_WP_WS_OK__ === true, "
+            "wsError: window.__AI_WP_WS_ERROR__ === true, "
             "mediaOK: window.__AI_WP_MEDIA_OK__ === true, "
             "mediaError: window.__AI_WP_MEDIA_ERROR__ === true, "
             "sceneEnabled: window.__AI_WP_SCENE_ENABLED__ !== false, "
@@ -621,29 +782,68 @@ def create_web_app(state: StudioState) -> web.Application:
                                 "returnByValue": True,
                             })
                             probe_state = (probe.get("result") or {}).get("value") or {}
-                            ready = is_live_ready(probe_state, target_has_wp)
+                            version_stale = bool(expected_version) and probe_state.get("version") != expected_version
+                            ready = (not version_stale) and is_live_ready(probe_state, target_has_wp)
 
-                            if not ready and not probe_state.get("injected"):
-                                await cdp_call(cdp_ws, "Runtime.evaluate", {"expression": wrapped, "returnByValue": True})
-                                for _ in range(8):
-                                    await asyncio.sleep(0.3)
+                            if not ready and (not probe_state.get("injected") or version_stale):
+                                await cdp_call(cdp_ws, "Runtime.evaluate", {"expression": wrapped, "returnByValue": True}, timeout=10)
+                                # Poll quickly: if CSP blocks ws:// or media immediately (wsError/mediaError),
+                                # break as soon as document.readyState == 'complete' so we NEVER abort the host's
+                                # initial loadURL() mid-flight (which would cause ERR_FAILED in ChatGPT's window-manager).
+                                wait_deadline = time.time() + 5.0
+                                while time.time() < wait_deadline:
+                                    await asyncio.sleep(0.2)
                                     try:
                                         chk = await cdp_call(cdp_ws, "Runtime.evaluate", {
                                             "expression": probe_expr,
                                             "returnByValue": True,
-                                        }, timeout=4)
+                                        }, timeout=6)
+                                    except asyncio.TimeoutError:
+                                        continue
                                     except Exception:
                                         break
                                     info = (chk.get("result") or {}).get("value") or {}
                                     if is_live_ready(info, target_has_wp):
                                         ready = True
                                         break
-                                    if info.get("mediaError"):
+                                    if info.get("readyState") == "complete" and (info.get("wsError") or info.get("mediaError")):
+                                        break
+                            elif not ready and probe_state.get("injected"):
+                                wait_deadline = time.time() + 3.0
+                                while time.time() < wait_deadline:
+                                    await asyncio.sleep(0.2)
+                                    try:
+                                        chk = await cdp_call(cdp_ws, "Runtime.evaluate", {
+                                            "expression": probe_expr,
+                                            "returnByValue": True,
+                                        }, timeout=6)
+                                    except asyncio.TimeoutError:
+                                        continue
+                                    except Exception:
+                                        break
+                                    info = (chk.get("result") or {}).get("value") or {}
+                                    if is_live_ready(info, target_has_wp):
+                                        ready = True
+                                        break
+                                    if info.get("readyState") == "complete" and (info.get("wsError") or info.get("mediaError")):
                                         break
 
                             if ready:
                                 confirmed += 1
                             else:
+                                # Ensure initial main frame load has finished before reloading, avoiding ERR_FAILED
+                                doc_deadline = time.time() + 4.0
+                                while time.time() < doc_deadline:
+                                    try:
+                                        rs = await cdp_call(cdp_ws, "Runtime.evaluate", {
+                                            "expression": "document.readyState",
+                                            "returnByValue": True,
+                                        }, timeout=4)
+                                        if (rs.get("result") or {}).get("value") == "complete":
+                                            break
+                                    except Exception:
+                                        pass
+                                    await asyncio.sleep(0.15)
                                 mark = "aiwp-%d" % int(time.time() * 1000)
                                 await cdp_call(cdp_ws, "Runtime.evaluate", {
                                     "expression": "window.__AI_WP_RELOAD_MARK__ = '%s'" % mark,
@@ -663,19 +863,81 @@ def create_web_app(state: StudioState) -> web.Application:
                                     if info.get("mark") is None and is_live_ready(info, target_has_wp):
                                         confirmed += 1
                                         break
+
+                            if forced_target == "antigravity" and zh_overlays.get("overlay"):
+                                try:
+                                    parsed_u = urllib.parse.urlparse(url)
+                                    origin = f"{parsed_u.scheme}://{parsed_u.netloc}"
+                                    zh_wrapped = (
+                                        f"(() => {{ if (location.origin !== {json.dumps(origin)}) return;\n"
+                                        f"{zh_overlays['overlay']}\n}})()"
+                                    )
+                                    await cdp_call(
+                                        cdp_ws,
+                                        "Page.addScriptToEvaluateOnNewDocument",
+                                        {"source": zh_wrapped},
+                                        timeout=10,
+                                    )
+                                    await cdp_call(
+                                        cdp_ws,
+                                        "Runtime.evaluate",
+                                        {"expression": zh_wrapped, "returnByValue": False},
+                                        timeout=15,
+                                    )
+                                    zh_chk = await cdp_call(
+                                        cdp_ws,
+                                        "Runtime.evaluate",
+                                        {"expression": "window.__antigravityZhPatchInstalled === true", "returnByValue": True},
+                                        timeout=5,
+                                    )
+                                    if (zh_chk.get("result") or {}).get("value") is True:
+                                        zh_injected = True
+                                except Exception:
+                                    pass
                             injected.append(label)
                     except Exception:
                         continue
+
+                # Also translate Antigravity Swarm board plugin iframes when present on CDP 9224
+                swarm_js = zh_overlays.get("swarm")
+                if swarm_js:
+                    for port, t in port_targets:
+                        if port != CDP_PORT_ANTIGRAVITY or t.get("type") != "iframe":
+                            continue
+                        t_url = str(t.get("url") or "")
+                        t_ws = t.get("webSocketDebuggerUrl")
+                        if not t_ws or not t_url.lower().startswith("plugin://swarm--swarm_board-"):
+                            continue
+                        try:
+                            async with session.ws_connect(t_ws, timeout=6, max_msg_size=0) as cdp_ws:
+                                await cdp_call(cdp_ws, "Page.enable")
+                                await cdp_call(
+                                    cdp_ws,
+                                    "Page.addScriptToEvaluateOnNewDocument",
+                                    {"source": swarm_js},
+                                    timeout=8,
+                                )
+                                await cdp_call(
+                                    cdp_ws,
+                                    "Runtime.evaluate",
+                                    {"expression": swarm_js, "returnByValue": False},
+                                    timeout=10,
+                                )
+                        except Exception:
+                            continue
             if injected:
+                zh_suffix = "（含 Antigravity 中文汉化）" if zh_injected else ""
                 if confirmed == len(injected):
                     return {
                         "ok": True,
-                        "message": "已注入 %d 个窗口并确认壁纸渲染成功: %s" % (len(injected), ", ".join(injected)),
+                        "zh_injected": zh_injected,
+                        "message": "已注入 %d 个窗口并确认壁纸渲染成功%s: %s" % (len(injected), zh_suffix, ", ".join(injected)),
                     }
                 return {
                     "ok": True,
-                    "message": "已注入 %d 个窗口，其中 %d 个确认出图（其余可能未选择壁纸或仍在加载）: %s"
-                               % (len(injected), confirmed, ", ".join(injected)),
+                    "zh_injected": zh_injected,
+                    "message": "已注入 %d 个窗口，其中 %d 个确认出图%s（其余可能未选择壁纸或仍在加载）: %s"
+                               % (len(injected), confirmed, zh_suffix, ", ".join(injected)),
                 }
             return {"ok": False, "message": "调试端口已连通，但未发现 ChatGPT / Gemini / Antigravity / DeepSeek Harness 窗口"}
         except Exception as exc:
@@ -691,7 +953,7 @@ def create_web_app(state: StudioState) -> web.Application:
     launch_locks: Dict[str, asyncio.Lock] = {}
 
     async def api_client_launch(request: web.Request) -> web.Response:
-        body = await request.json()
+        body = await _read_json(request)
         client = str(body.get("client", "")).strip().lower()
         if client not in ("gpt", "gemini", "antigravity", "dsh"):
             return web.json_response({"ok": False, "message": f"未知客户端: {client}"})
@@ -797,25 +1059,281 @@ def create_web_app(state: StudioState) -> web.Application:
     return app
 
 
-def start_server_thread(state: StudioState) -> None:
-    def _run() -> None:
+class StudioServerThread:
+    """Runs aiohttp on 127.0.0.1:PORT with deterministic readiness signaling and clean shutdown."""
+
+    def __init__(self, state: StudioState) -> None:
+        self.state = state
+        self.ready = threading.Event()
+        self.error: Optional[BaseException] = None
+        self._loop: Optional[asyncio.AbstractEventLoop] = None
+        self._stop_event: Optional[asyncio.Event] = None
+        self._thread = threading.Thread(target=self._run, daemon=True)
+
+    def start(self, timeout: float = 8.0) -> bool:
+        self._thread.start()
+        self.ready.wait(timeout=timeout)
+        return self.error is None and self.ready.is_set()
+
+    def _run(self) -> None:
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
-        app = create_web_app(state)
-        web.run_app(app, host="127.0.0.1", port=PORT, handle_signals=False, print=None)
+        self._loop = loop
+        try:
+            loop.run_until_complete(self._serve())
+        except BaseException as exc:
+            self.error = exc
+            log_error("HTTP server thread crashed", exc)
+            self.ready.set()
+        finally:
+            try:
+                loop.close()
+            except Exception:
+                pass
 
-    t = threading.Thread(target=_run, daemon=True)
-    t.start()
+    async def _serve(self) -> None:
+        self._stop_event = asyncio.Event()
+        app = create_web_app(self.state)
+        runner = web.AppRunner(app, access_log=None)
+        await runner.setup()
+        site = web.TCPSite(runner, host="127.0.0.1", port=PORT)
+        await site.start()
+        self.ready.set()
+        await self._stop_event.wait()
+        for ws in list(self.state.ws_clients.keys()):
+            try:
+                await ws.close()
+            except Exception:
+                pass
+        await runner.cleanup()
+
+    def stop(self, timeout: float = 1.5) -> None:
+        if self._loop and self._stop_event and not self._loop.is_closed():
+            try:
+                self._loop.call_soon_threadsafe(self._stop_event.set)
+                self._thread.join(timeout=timeout)
+            except Exception:
+                pass
+
+
+def _probe_existing_studio() -> Tuple[bool, Optional[int], float]:
+    """Return (is_running, server_pid, uptime_sec) if an AI Wallpaper Studio server is already serving on PORT."""
+    import urllib.request
+
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(f"http://127.0.0.1:{PORT}/api/state", timeout=1.2) as resp:
+            if resp.status == 200:
+                data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+                if isinstance(data, dict) and "settings" in data:
+                    pid = data.get("pid")
+                    uptime = data.get("uptime")
+                    return (
+                        True,
+                        int(pid) if isinstance(pid, int) else None,
+                        float(uptime) if isinstance(uptime, (int, float)) else 999.0,
+                    )
+    except Exception:
+        return False, None, 0.0
+    return False, None, 0.0
+
+
+def _focus_existing_studio_window(expected_pid: Optional[int] = None) -> bool:
+    """Restore and focus an existing visible/minimized AI Wallpaper Studio window; return True if found.
+
+    Strictly checks IsWindowVisible() and excludes our own PID/PPID and PyInstaller's hidden
+    helper window so a new launch can never mistake its own bootloader for an active GUI.
+    """
+    if not sys.platform.startswith("win"):
+        return False
+    my_pids = {os.getpid(), os.getppid()}
+    try:
+        import ctypes
+
+        user32 = ctypes.windll.user32
+        target_hwnd = 0
+
+        @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+        def enum_cb(hwnd, _lparam):
+            nonlocal target_hwnd
+            if not user32.IsWindowVisible(hwnd) or user32.GetWindow(hwnd, 4) != 0:
+                return True
+            pid = ctypes.c_ulong()
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+            if pid.value in my_pids:
+                return True
+            if expected_pid and pid.value != expected_pid:
+                return True
+            length = user32.GetWindowTextLengthW(hwnd)
+            if length <= 0:
+                return True
+            buf = ctypes.create_unicode_buffer(length + 1)
+            user32.GetWindowTextW(hwnd, buf, length + 1)
+            title = buf.value.strip()
+            if title.startswith("AI Wallpaper Studio") and "PyInstaller" not in title:
+                target_hwnd = int(hwnd)
+                return False
+            return True
+
+        user32.EnumWindows(enum_cb, 0)
+        if target_hwnd and user32.IsWindow(target_hwnd):
+            SW_RESTORE = 9
+            SW_SHOW = 5
+            if user32.IsIconic(target_hwnd):
+                user32.ShowWindow(target_hwnd, SW_RESTORE)
+            else:
+                user32.ShowWindow(target_hwnd, SW_SHOW)
+            fg = user32.GetForegroundWindow()
+            cur_tid = ctypes.windll.kernel32.GetCurrentThreadId()
+            fg_tid = user32.GetWindowThreadProcessId(fg, None) if fg else 0
+            if fg_tid and fg_tid != cur_tid:
+                user32.AttachThreadInput(fg_tid, cur_tid, True)
+                try:
+                    user32.BringWindowToTop(target_hwnd)
+                    user32.SetForegroundWindow(target_hwnd)
+                finally:
+                    user32.AttachThreadInput(fg_tid, cur_tid, False)
+            else:
+                user32.BringWindowToTop(target_hwnd)
+                user32.SetForegroundWindow(target_hwnd)
+            return True
+    except Exception as exc:
+        log_error("_focus_existing_studio_window failed", exc)
+    return False
+
+
+def _terminate_windowless_studio_zombie(server_pid: Optional[int]) -> None:
+    """Self-heal when a previous AI_Wallpaper_Studio.exe stayed alive on PORT with zero UI windows."""
+    if not sys.platform.startswith("win"):
+        return
+    my_pid = os.getpid()
+    parent_pid = os.getppid()
+    targets = set()
+    if server_pid and server_pid not in (my_pid, parent_pid):
+        targets.add(server_pid)
+    else:
+        for pid, _ppid, threads in launcher._enum_win_processes("ai_wallpaper_studio.exe"):
+            if threads > 0 and pid not in (my_pid, parent_pid):
+                targets.add(pid)
+    if not targets:
+        return
+    log_error(f"Detected windowless zombie Studio process(es) {sorted(targets)}; recovering port {PORT}.")
+    for pid in targets:
+        try:
+            subprocess.run(
+                ["taskkill.exe", "/F", "/PID", str(pid)],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=4.0,
+                creationflags=launcher.CREATE_NO_WINDOW,
+            )
+        except Exception:
+            pass
+    deadline = time.time() + 4.0
+    while time.time() < deadline:
+        if not launcher._is_port_listening(PORT):
+            return
+        time.sleep(0.15)
+
+
+def _acquire_launch_mutex():
+    """Serialize concurrent double-click startups on Windows so two instances never race to bind PORT."""
+    if not sys.platform.startswith("win"):
+        return None
+    try:
+        import ctypes
+
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.CreateMutexW(None, False, "Local\\AI_Wallpaper_Studio_Startup_Lock")
+        if handle:
+            # Wait up to 8s if another instance is in the middle of starting up
+            kernel32.WaitForSingleObject(handle, 8000)
+        return handle
+    except Exception:
+        return None
+
+
+def _release_launch_mutex(handle) -> None:
+    if not handle or not sys.platform.startswith("win"):
+        return
+    try:
+        import ctypes
+
+        kernel32 = ctypes.windll.kernel32
+        kernel32.ReleaseMutex(handle)
+        kernel32.CloseHandle(handle)
+    except Exception:
+        pass
+
+
+def _run_edge_app_fallback(url: str) -> bool:
+    """If pywebview fails on this machine, launch an Edge app-mode window and wait until closed."""
+    edge = launcher._find_edge_exe()
+    if not edge:
+        return False
+    profile = Path(os.environ.get("LOCALAPPDATA", "")) / "AI_Wallpaper_Studio" / "edge-studio-ui"
+    profile.mkdir(parents=True, exist_ok=True)
+    proc = subprocess.Popen(
+        [
+            edge,
+            f"--user-data-dir={profile}",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--window-size=1320,820",
+            f"--app={url}",
+        ],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    proc.wait()
+    return True
 
 
 def main() -> None:
-    ensure_runtime_files()
-    state = StudioState()
-    start_server_thread(state)
-    time.sleep(0.6)
+    mutex = _acquire_launch_mutex()
+    server: Optional[StudioServerThread] = None
+    try:
+        running, server_pid, uptime = _probe_existing_studio()
+        if running:
+            if _focus_existing_studio_window(server_pid):
+                return
+            # If the other instance just started (<10s ago), wait briefly for its window to appear
+            if uptime < 10.0:
+                wait_until = time.time() + 5.0
+                while time.time() < wait_until:
+                    time.sleep(0.25)
+                    if _focus_existing_studio_window(server_pid):
+                        return
+            # Existing server has NO visible window on this desktop (ghost/zombie): self-heal!
+            _terminate_windowless_studio_zombie(server_pid)
+
+        ensure_runtime_files()
+        state = StudioState()
+        server = StudioServerThread(state)
+        if not server.start(timeout=8.0):
+            # Port might still be held by an unrelated process or slow-closing socket
+            running2, pid2, _up2 = _probe_existing_studio()
+            if running2 and _focus_existing_studio_window(pid2):
+                return
+            if running2:
+                _terminate_windowless_studio_zombie(pid2)
+                server = StudioServerThread(state)
+                if not server.start(timeout=8.0):
+                    log_error(f"Failed to bind 127.0.0.1:{PORT} after recovery", server.error)
+                    return
+            else:
+                log_error(f"Failed to bind 127.0.0.1:{PORT}", server.error)
+                return
+    finally:
+        _release_launch_mutex(mutex)
+
     url = f"http://127.0.0.1:{PORT}"
     try:
         import webview
+
+        icon_path = resource_path("assets/app.ico")
         webview.create_window(
             "AI Wallpaper Studio",
             url,
@@ -823,19 +1341,45 @@ def main() -> None:
             height=820,
             min_size=(960, 660),
         )
-        icon_path = resource_path("assets/app.ico")
         start_kwargs: Dict[str, Any] = {}
         if icon_path.exists():
             start_kwargs["icon"] = str(icon_path)
-        webview.start(**start_kwargs)
-    except Exception:
-        webbrowser.open(url)
-        print(f"AI Wallpaper Studio 运行中: {url} (按 Ctrl+C 退出)")
         try:
-            while True:
-                time.sleep(1)
-        except KeyboardInterrupt:
-            pass
+            webview.start(**start_kwargs)
+        except Exception as exc:
+            log_error("webview.start(icon=...) failed; retrying without icon", exc)
+            if "icon" in start_kwargs:
+                if not webview.windows:
+                    webview.create_window(
+                        "AI Wallpaper Studio",
+                        url,
+                        width=1320,
+                        height=820,
+                        min_size=(960, 660),
+                    )
+                webview.start()
+            else:
+                raise
+    except Exception as exc:
+        log_error("pywebview failed; falling back to Edge app window", exc)
+        if not _run_edge_app_fallback(url):
+            webbrowser.open(url)
+            # Only block if attached to a real console; never hang forever headless!
+            if sys.stdin and sys.stdin.isatty():
+                print(f"AI Wallpaper Studio 运行中: {url} (按 Ctrl+C 退出)")
+                try:
+                    while True:
+                        time.sleep(1)
+                except KeyboardInterrupt:
+                    pass
+    finally:
+        if server is not None:
+            server.stop(timeout=1.5)
+
+    # Guarantee immediate, clean exit so .NET CLR / WebView2 COM finalizers can NEVER
+    # leave AI_Wallpaper_Studio.exe stuck as a windowless ghost occupying port 23333.
+    if getattr(sys, "frozen", False):
+        os._exit(0)
 
 
 if __name__ == "__main__":

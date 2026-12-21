@@ -327,22 +327,64 @@
       border-radius: 14px;
       font-size: 13px;
       line-height: 1.5;
-      background: rgba(15, 23, 42, 0.55);
+      background: rgba(15, 23, 42, 0.58);
       border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
     }
 
     .bubble.user {
       align-self: flex-end;
-      background: rgba(56, 189, 248, 0.25);
+      background: rgba(56, 189, 248, 0.26);
     }
 
     .mock-input {
       padding: 10px 14px;
       border-radius: 12px;
-      background: rgba(15, 23, 42, 0.58);
+      background: rgba(15, 23, 42, 0.62);
       border: 1px solid rgba(255, 255, 255, 0.16);
       font-size: 12px;
-      color: var(--text-muted);
+      color: #cbd5e1;
+      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .preview-stage[data-ink="dark"] .bubble {
+      background: rgba(255, 255, 255, 0.78);
+      border-color: rgba(15, 23, 42, 0.16);
+      color: #0b1220;
+    }
+
+    .preview-stage[data-ink="dark"] .bubble.user {
+      background: rgba(219, 234, 254, 0.86);
+      color: #0b1220;
+    }
+
+    .preview-stage[data-ink="dark"] .mock-input {
+      background: rgba(255, 255, 255, 0.84);
+      border-color: rgba(15, 23, 42, 0.18);
+      color: #334155;
+    }
+
+    .preview-ink-badge {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      z-index: 3;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #e2e8f0;
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+
+    .preview-stage[data-ink="dark"] .preview-ink-badge {
+      background: rgba(255, 255, 255, 0.84);
+      border-color: rgba(15, 23, 42, 0.16);
+      color: #0f172a;
     }
 
     .scene-grid {
@@ -650,9 +692,10 @@
           <span id="activeWpName" class="hint">当前未选择壁纸</span>
         </div>
 
-        <div class="preview-stage">
+        <div class="preview-stage" id="previewStage">
           <div id="previewMediaHost"></div>
           <div id="previewScrim"></div>
+          <span class="preview-ink-badge" id="previewInkBadge">字体自适配 · 自动</span>
           <div class="mock-chat">
             <div class="mock-bubbles">
               <div class="bubble user">帮我把这套壁纸直接接入到页面内部，不要挡住鼠标点击。</div>
@@ -730,7 +773,7 @@
             <div class="scene-card-top">
               <div class="scene-info">
                 <h4>客户端 Antigravity</h4>
-                <span>Windows Electron · CDP 9224</span>
+                <span>中文版 Electron · CDP 9224</span>
               </div>
               <span class="dot" id="dot-desktop_antigravity"></span>
             </div>
@@ -808,6 +851,16 @@
         <div class="control-group">
           <div class="control-label"><span>背景模糊 (Blur)</span><span id="val-blur">0px</span></div>
           <input type="range" id="ctrl-blur" min="0" max="24" step="1" value="0" oninput="onAdjust()" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label"><span>字体颜色自适配（全端生效）</span></div>
+          <select id="ctrl-text-adapt" onchange="onAdjust()">
+            <option value="auto">自动适配壁纸明暗（推荐）</option>
+            <option value="dark">强制深色字体（适配浅色壁纸）</option>
+            <option value="light">强制浅色字体（适配深色壁纸）</option>
+            <option value="off">关闭（保持客户端原色）</option>
+          </select>
         </div>
 
         <div class="control-group">
@@ -892,16 +945,34 @@
       }
     }
 
+    let weItemsCache = [];
+
+    function escHtml(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
     async function api(path, opts = {}) {
-      const res = await fetch(path, {
-        headers: { "Content-Type": "application/json" },
-        ...opts
-      });
-      return res.json();
+      try {
+        const res = await fetch(path, {
+          headers: { "Content-Type": "application/json" },
+          ...opts
+        });
+        if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
+        return await res.json();
+      } catch (e) {
+        return { ok: false, error: String(e && e.message || e) };
+      }
     }
 
     async function loadState() {
-      state = await api("/api/state");
+      const next = await api("/api/state");
+      if (!next || !next.settings) return;
+      state = next;
       renderAll();
     }
 
@@ -975,17 +1046,22 @@
         ? `已接入 ${connected.size} 个页面/客户端`
         : "等待扩展或客户端接入";
 
-      // Controls
-      document.getElementById("ctrl-opacity").value = s.opacity ?? 0.85;
-      document.getElementById("ctrl-scrim").value = s.scrim_opacity ?? 0.25;
-      document.getElementById("ctrl-brightness").value = s.brightness ?? 100;
-      document.getElementById("ctrl-contrast").value = s.contrast ?? 100;
-      document.getElementById("ctrl-saturate").value = s.saturate ?? 100;
-      document.getElementById("ctrl-hue").value = s.hue ?? 0;
-      document.getElementById("ctrl-blur").value = s.blur ?? 0;
-      document.getElementById("ctrl-fit").value = s.fit || "cover";
-      document.getElementById("ctrl-scale").value = s.scale ?? 1.0;
-      document.getElementById("ctrl-speed").value = s.playback_rate ?? 1.0;
+      // Controls (avoid clobbering active user slider drag or open <select> dropdown)
+      const activeEl = document.activeElement;
+      const isEditingControl = Boolean(adjustTimer) || (activeEl && activeEl.id && activeEl.id.startsWith("ctrl-"));
+      if (!isEditingControl) {
+        document.getElementById("ctrl-opacity").value = s.opacity ?? 0.85;
+        document.getElementById("ctrl-scrim").value = s.scrim_opacity ?? 0.25;
+        document.getElementById("ctrl-brightness").value = s.brightness ?? 100;
+        document.getElementById("ctrl-contrast").value = s.contrast ?? 100;
+        document.getElementById("ctrl-saturate").value = s.saturate ?? 100;
+        document.getElementById("ctrl-hue").value = s.hue ?? 0;
+        document.getElementById("ctrl-blur").value = s.blur ?? 0;
+        document.getElementById("ctrl-text-adapt").value = s.text_adapt || "auto";
+        document.getElementById("ctrl-fit").value = s.fit || "cover";
+        document.getElementById("ctrl-scale").value = s.scale ?? 1.0;
+        document.getElementById("ctrl-speed").value = s.playback_rate ?? 1.0;
+      }
       document.getElementById("btnPause").textContent = s.paused ? "继续播放" : "暂停视频";
 
       updateLabels();
@@ -1005,11 +1081,113 @@
       document.getElementById("val-speed").textContent = Number(document.getElementById("ctrl-speed").value).toFixed(2) + "x";
     }
 
+    let previewLumaCanvas = null;
+    let previewLumaCtx = null;
+    let previewRawLuma = null;
+    let previewInkMode = "";
+
+    function samplePreviewLuminance(el) {
+      if (!el) return null;
+      if (el.tagName === "VIDEO") {
+        if (el.readyState < 2 || !el.videoWidth || !el.videoHeight) return null;
+      } else if (!el.complete || !el.naturalWidth || !el.naturalHeight) {
+        return null;
+      }
+      try {
+        if (!previewLumaCanvas) {
+          previewLumaCanvas = document.createElement("canvas");
+          previewLumaCanvas.width = 32;
+          previewLumaCanvas.height = 32;
+          previewLumaCtx = previewLumaCanvas.getContext("2d", { willReadFrequently: true });
+        }
+        previewLumaCtx.clearRect(0, 0, 32, 32);
+        previewLumaCtx.drawImage(el, 0, 0, 32, 32);
+        const data = previewLumaCtx.getImageData(0, 0, 32, 32).data;
+        let sum = 0, wSum = 0;
+        for (let y = 0; y < 32; y++) {
+          for (let x = 0; x < 32; x++) {
+            const i = (y * 32 + x) * 4;
+            const l = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+            const w = (x >= 7 && x <= 30 && y >= 3 && y <= 28) ? 2 : 1;
+            sum += l * w;
+            wSum += w;
+          }
+        }
+        return sum / wSum;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function updatePreviewAdaptiveInk(el) {
+      const s = state.settings || {};
+      const stage = document.getElementById("previewStage");
+      const badge = document.getElementById("previewInkBadge");
+      const scrim = document.getElementById("previewScrim");
+      const mode = String(s.text_adapt || "auto").toLowerCase();
+      const scrimAlpha = Number(s.scrim_opacity ?? 0.25);
+
+      if (!el) {
+        stage.removeAttribute("data-ink");
+        badge.textContent = "字体自适配 · 等待壁纸";
+        scrim.style.backgroundColor = "transparent";
+        return;
+      }
+      if (mode === "off") {
+        previewInkMode = "";
+        stage.removeAttribute("data-ink");
+        badge.textContent = "字体自适配 · 已关闭";
+        scrim.style.backgroundColor = `rgba(10, 12, 18, ${scrimAlpha})`;
+        return;
+      }
+
+      const sampled = samplePreviewLuminance(el);
+      if (sampled !== null) previewRawLuma = sampled;
+
+      const opacity = Number(s.opacity ?? 0.85);
+      const brightness = Number(s.brightness ?? 100);
+      const contrast = Number(s.contrast ?? 100);
+      let eff = null;
+      if (previewRawLuma !== null) {
+        const l1 = Math.max(0, Math.min(255, (((previewRawLuma / 255 - 0.5) * (contrast / 100) + 0.5) * (brightness / 100)) * 255));
+        eff = l1 * opacity + 16 * (1 - opacity);
+      }
+
+      let ink = (mode === "dark" || mode === "light") ? mode : previewInkMode;
+      if (mode === "auto") {
+        if (eff !== null) {
+          if (scrimAlpha >= 0.5) {
+            ink = (eff * (1 - scrimAlpha) + 12 * scrimAlpha) >= 140 ? "dark" : "light";
+          } else if (previewInkMode === "dark") {
+            ink = eff >= 128 ? "dark" : "light";
+          } else if (previewInkMode === "light") {
+            ink = eff > 142 ? "dark" : "light";
+          } else {
+            ink = eff >= 136 ? "dark" : "light";
+          }
+        } else {
+          ink = "light";
+        }
+      }
+      previewInkMode = ink;
+      stage.setAttribute("data-ink", ink);
+      if (ink === "dark") {
+        scrim.style.backgroundColor = `rgba(248, 250, 252, ${(scrimAlpha * 0.68).toFixed(3)})`;
+        badge.textContent = mode === "auto"
+          ? `浅色壁纸 (L=${eff !== null ? Math.round(eff) : "--"}) · 自动深色字体`
+          : "手动模式 · 深色字体";
+      } else {
+        scrim.style.backgroundColor = `rgba(10, 12, 18, ${scrimAlpha})`;
+        badge.textContent = mode === "auto"
+          ? `深色壁纸 (L=${eff !== null ? Math.round(eff) : "--"}) · 自动浅色字体`
+          : "手动模式 · 浅色字体";
+      }
+    }
+
     function renderPreview() {
       const s = state.settings || {};
       const { wp, isCustom } = getEffectiveWallpaper(currentTarget);
       const host = document.getElementById("previewMediaHost");
-      const scrim = document.getElementById("previewScrim");
       const label = document.getElementById("activeWpName");
       const prefix = currentTarget === "all"
         ? "全局默认"
@@ -1018,8 +1196,10 @@
       if (!wp || !wp.media_url) {
         host.innerHTML = "";
         previewKey = "";
+        previewRawLuma = null;
+        previewInkMode = "";
         label.textContent = `${prefix} · 当前未选择壁纸`;
-        scrim.style.backgroundColor = "transparent";
+        updatePreviewAdaptiveInk(null);
         return;
       }
 
@@ -1027,17 +1207,24 @@
       const key = `${wp.media_type}|${wp.media_url}`;
       let el = host.firstElementChild;
       if (previewKey !== key || !el) {
+        previewRawLuma = null;
+        previewInkMode = "";
         host.innerHTML = "";
         if (wp.media_type === "video") {
           el = document.createElement("video");
+          el.crossOrigin = "anonymous";
           el.src = wp.media_url;
           el.autoplay = true;
           el.loop = true;
           el.muted = true;
           el.playsInline = true;
+          el.addEventListener("loadeddata", () => updatePreviewAdaptiveInk(el));
+          el.addEventListener("playing", () => updatePreviewAdaptiveInk(el));
         } else {
           el = document.createElement("img");
+          el.crossOrigin = "anonymous";
           el.src = wp.media_url;
+          el.addEventListener("load", () => updatePreviewAdaptiveInk(el));
         }
         el.style.width = "100%";
         el.style.height = "100%";
@@ -1050,12 +1237,12 @@
       el.style.objectFit = s.fit || "cover";
       el.style.transform = `scale(${s.scale ?? 1.0})`;
       el.style.filter = `brightness(${s.brightness ?? 100}%) contrast(${s.contrast ?? 100}%) saturate(${s.saturate ?? 100}%) hue-rotate(${s.hue ?? 0}deg) blur(${s.blur ?? 0}px)`;
-      scrim.style.backgroundColor = `rgba(10, 12, 18, ${s.scrim_opacity ?? 0.25})`;
 
       if (el.tagName === "VIDEO") {
         el.playbackRate = Number(s.playback_rate ?? 1.0);
         if (s.paused) el.pause(); else el.play().catch(() => {});
       }
+      updatePreviewAdaptiveInk(el);
     }
 
     function renderHistory() {
@@ -1067,13 +1254,13 @@
         return;
       }
       grid.innerHTML = items.map(item => `
-        <div class="wp-item ${item.id === activeId ? "active" : ""}" onclick="selectHistory('${item.id}')">
-          <span class="wp-badge">${item.source_label || item.source}</span>
-          <button class="wp-del" title="删除记录" onclick="event.stopPropagation(); deleteHistory('${item.id}')">×</button>
+        <div class="wp-item ${item.id === activeId ? "active" : ""}" onclick="selectHistory('${escHtml(item.id)}')">
+          <span class="wp-badge">${escHtml(item.source_label || item.source)}</span>
+          <button class="wp-del" title="删除记录" onclick="event.stopPropagation(); deleteHistory('${escHtml(item.id)}')">×</button>
           ${item.thumb_url
-            ? `<img class="wp-thumb" src="${item.thumb_url}" alt="" />`
-            : `<video class="wp-thumb" src="${item.media_url}" muted></video>`}
-          <div class="wp-meta" title="${item.title}">${item.title}</div>
+            ? `<img class="wp-thumb" src="${escHtml(item.thumb_url)}" alt="" />`
+            : `<video class="wp-thumb" src="${escHtml(item.media_url)}" muted></video>`}
+          <div class="wp-meta" title="${escHtml(item.title)}">${escHtml(item.title)}</div>
         </div>
       `).join("");
     }
@@ -1089,6 +1276,7 @@
         saturate: Number(document.getElementById("ctrl-saturate").value),
         hue: Number(document.getElementById("ctrl-hue").value),
         blur: Number(document.getElementById("ctrl-blur").value),
+        text_adapt: document.getElementById("ctrl-text-adapt").value,
         fit: document.getElementById("ctrl-fit").value,
         scale: Number(document.getElementById("ctrl-scale").value),
         playback_rate: Number(document.getElementById("ctrl-speed").value),
@@ -1096,12 +1284,15 @@
       Object.assign(state.settings, patch);
       renderPreview();
       clearTimeout(adjustTimer);
-      adjustTimer = setTimeout(() => pushSettings(patch), 60);
+      adjustTimer = setTimeout(() => {
+        adjustTimer = null;
+        pushSettings(patch);
+      }, 60);
     }
 
     async function pushSettings(patch) {
       const res = await api("/api/settings", { method: "POST", body: JSON.stringify(patch) });
-      state.settings = res.settings;
+      if (res && res.settings) state.settings = res.settings;
     }
 
     async function toggleScene(key) {
@@ -1132,7 +1323,8 @@
     async function resetAdjustments() {
       await pushSettings({
         opacity: 0.85, scrim_opacity: 0.25, brightness: 100, contrast: 100,
-        saturate: 100, hue: 0, blur: 0, fit: "cover", scale: 1.0, playback_rate: 1.0, paused: false
+        saturate: 100, hue: 0, blur: 0, fit: "cover", scale: 1.0, playback_rate: 1.0, paused: false,
+        text_adapt: "auto"
       });
       renderAll();
       toast("参数已重置");
@@ -1171,27 +1363,32 @@
       const res = await api("/api/wallpaper/we/scan?dir=" + encodeURIComponent(customDir));
       const grid = document.getElementById("weGrid");
       if (!res.items || !res.items.length) {
-        grid.innerHTML = `<div class="hint" style="grid-column:1/-1;">${res.message || "未扫描到小红车工坊壁纸，可手动填写 431960 路径。"}</div>`;
+        weItemsCache = [];
+        grid.innerHTML = `<div class="hint" style="grid-column:1/-1;">${escHtml(res.message || "未扫描到小红车工坊壁纸，可手动填写 431960 路径。")}</div>`;
         return;
       }
-      grid.innerHTML = res.items.map(it => `
-        <div class="wp-item ${it.supported ? "" : "disabled"}" onclick="${it.supported ? `applyWE('${encodeURIComponent(JSON.stringify(it))}')` : `toast('该壁纸为小红车专有 .pkg 场景，暂不支持浏览器内核直接解码')`}">
-          <span class="wp-badge">${it.supported ? it.media_type.toUpperCase() : "PKG场景"}</span>
-          ${it.thumb_url ? `<img class="wp-thumb" src="${it.thumb_url}" alt="" />` : `<div class="wp-thumb"></div>`}
-          <div class="wp-meta" title="${it.title}">${it.title}</div>
+      weItemsCache = res.items;
+      grid.innerHTML = res.items.map((it, idx) => `
+        <div class="wp-item ${it.supported ? "" : "disabled"}" onclick="${it.supported ? `applyWE(${idx})` : `toast('该壁纸为小红车专有 .pkg 场景，暂不支持浏览器内核直接解码')`}">
+          <span class="wp-badge">${it.supported ? escHtml(it.media_type.toUpperCase()) : "PKG场景"}</span>
+          ${it.thumb_url ? `<img class="wp-thumb" src="${escHtml(it.thumb_url)}" alt="" />` : `<div class="wp-thumb"></div>`}
+          <div class="wp-meta" title="${escHtml(it.title)}">${escHtml(it.title)}</div>
         </div>
       `).join("");
     }
 
-    async function applyWE(encoded) {
-      const item = JSON.parse(decodeURIComponent(encoded));
-      item.target = currentTarget;
+    async function applyWE(idx) {
+      const raw = weItemsCache[idx];
+      if (!raw) return;
+      const item = { ...raw, target: currentTarget };
       const res = await api("/api/wallpaper/we/select", { method: "POST", body: JSON.stringify(item) });
       if (res.ok) {
         await loadState();
         toast(currentTarget === "all"
           ? "已应用全局小红车壁纸：" + item.title
           : `已为 ${TARGET_LABELS[currentTarget]} 应用独立壁纸：` + item.title);
+      } else if (res.error) {
+        toast(res.error);
       }
     }
 

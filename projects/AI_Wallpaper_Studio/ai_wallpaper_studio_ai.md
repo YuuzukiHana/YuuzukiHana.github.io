@@ -1,4 +1,4 @@
-# AI Wallpaper Studio Ver 1.2 使用文档（人工操作指南 + AI 助手提示词）
+# AI Wallpaper Studio Ver 1.3 使用文档（人工操作指南 + AI 助手提示词）
 
 本文档分为两部分：**第一部分**供日常手动操作与快速排障；**第二部分**为可直接复制给 **Codex / Antigravity / dsh** 等本地 AI 助手执行的标准化提示词，用于自动部署、接入修复与后续维护。
 
@@ -15,9 +15,10 @@
 | `AI_Wallpaper_Studio.exe` | 单页控制端 + 本地媒体/WebSocket 服务（`127.0.0.1:23333`）+ 无黑框脱离启动器 + CDP 注入器 |
 | `extension/` | Chrome / Edge 浏览器扩展（`Ver 1.2`，负责将壁纸注入 ChatGPT、Gemini 与 DeepSeek Harness 网页端内部 DOM） |
 | `config/selectors.json` | ChatGPT / Gemini / Antigravity / DeepSeek Harness 透明化与毛玻璃 CSS 规则（改版只需改此文件，无需重编 EXE） |
-| `data/settings.json` | 全局默认壁纸、分 AI 独立壁纸（`target_wallpapers`）、场景开关、透明度、滤镜与倍速参数（自动保存） |
+| `data/settings.json` | 全局默认壁纸、分 AI 独立壁纸（`target_wallpapers`）、字体自适配（`text_adapt`）、场景开关、透明度、滤镜与倍速参数（原子保存） |
 | `data/history.json` | 历史使用过的壁纸记录（最多 40 条） |
 | `data/pixiv_cache/` | 从 Pixiv 拉取缓存的原图 |
+| `data/studio.log` | 仅在启动或运行报错时自动记录诊断日志 |
 
 本工具采用**内部 DOM 注入**而非窗口顶层贴图，不遮挡鼠标点击、文字选中、滚轮和输入框焦点。
 
@@ -29,7 +30,7 @@
 | **网页端 Gemini** (`gemini.google.com`) | 浏览器扩展 (`extension/`) | 否 | 同上，共用同一个扩展（已修复加号弹层显示问题） |
 | **客户端 GPT** (Windows Electron) | 控制端 `▶ 启动` + CDP | `9222` | 自动注入系统代理保障 ChatGPT Work 连通，无黑框独立进程启动 |
 | **客户端 Gemini** | 控制端 `▶ 启动` + Edge 应用模式 + CDP | `9223` | 使用独立 Edge Profile 窗口启动并自动注入壁纸 |
-| **客户端 Antigravity** (Windows Electron) | 控制端 `▶ 启动` + CDP | `9224` | 独立进程启动并自动注入，保留右上角窗口控制按钮与深浅毛玻璃 |
+| **客户端 Antigravity** (Windows Electron) | 控制端 `▶ 启动` + CDP | `9224` | 独立进程启动并自动注入壁纸；检测到本机 `Antigravity-Hans` 时自动加载主界面与 Swarm 中文汉化，保留右上角窗口按钮 |
 | **DeepSeek Harness** (`127.0.0.1:3080`) | 控制端 `▶ 启动` + 本地服务 + CDP / 扩展 | `9225` | 自动拉起本地 `3080` 服务（含 V8 编译缓存加速）并打开 Edge 应用窗口注入 |
 
 > 所有通过 `▶ 启动` 拉起的桌面客户端均与控制端完全进程脱离（`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP`），关闭 `AI_Wallpaper_Studio.exe` 不会关闭已打开的 AI 客户端。
@@ -43,7 +44,7 @@
    - **小红车（Wallpaper Engine）**：点「扫描」自动解析 Steam `431960` 工坊目录；标灰的 `PKG场景` 专有包无法直接解码，可用 OBS 录成循环 MP4 后从本机文件导入。
    - **Pixiv**：填入作品 ID 或链接（国内网络在代理栏填入本地代理如 `http://127.0.0.1:7890`）。
 4. 在中间第 3 步勾选需要生效的场景（**蓝框 = 已启用，右侧绿点 = 已成功连上**）；四个桌面客户端直接点卡片上的 **`▶ 启动`** 即可自动打开并注入壁纸，无需任何 `.bat` 命令行脚本。
-5. 在右侧第 4 步套用快捷预设（原色通透 / 暗调护眼 / 二次元鲜明 / 柔和雾面）或微调透明度、可读暗度遮罩、亮度/对比度/饱和度/色相/模糊、适配比例、缩放与视频倍速，所有页面毫秒级同步。
+5. 在右侧第 4 步套用快捷预设（原色通透 / 暗调护眼 / 二次元鲜明 / 柔和雾面），选择 **字体颜色自适配**（默认自动根据图片/视频壁纸明暗切换深/浅高对比度字色与毛玻璃，彻底解决浅色壁纸下灰字看不清问题，也支持强制深色/浅色或关闭），或微调透明度、可读遮罩、亮度/对比度/饱和度/色相/模糊、适配比例、缩放与视频倍速，所有页面毫秒级同步。
 
 ### 4. 常见异常人工速查
 

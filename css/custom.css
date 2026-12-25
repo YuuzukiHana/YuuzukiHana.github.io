@@ -628,8 +628,6 @@ html:is(:lang(fr), :lang(en), :lang(ja)) #reading-home :is(h2, h1:not(.mast-titl
   object-position: center 35%;
   transition: transform 280ms var(--ease-out);
 }
-.book-cover[src$='/cover_hana.webp'],
-.book-cover[src$='/cover_hana.avif'] { object-position: center 21%; }
 .book-caption {
   display: flex;
   flex-direction: column;
@@ -954,8 +952,84 @@ html:is(:lang(fr), :lang(en), :lang(ja)) #reading-home :is(h2, h1:not(.mast-titl
   inset: 0;
   background: linear-gradient(180deg, rgba(14, 17, 24, 0.36) 0%, rgba(14, 17, 24, 0.24) 45%, rgba(14, 17, 24, 0.80) 100%);
 }
-#page-header.post-bg[style*="cover_hana."] { background-position: center 21%; }
-#page-header.post-bg[style*="cover_harusaki."] { background-position: center 2%; }
+/* Frame each cover by face position. Span is the widest safe crop in
+   banner heights. Offset is measured from image centre in image widths. */
+#page-header.post-bg[style*="/img/display/"]:not([style*="cover_bakutann."]) {
+  --frame: clamp(15rem, 22vw, 20.5rem);
+  --span: min(100vw - var(--rail), var(--frame) * var(--ratio, 4));
+  --lift: .07;
+  isolation: isolate;
+}
+#page-header.post-bg[style*="/img/display/"] #post-info {
+  text-shadow: 0 1px 5px rgba(0,0,0,.65);
+}
+#page-header.post-bg[style*="cover_atokaki."] { --ratio: 4.3; --offset: 0.108; }
+#page-header.post-bg[style*="cover_christmas."] { --ratio: 2.36; --offset: 0.594; }
+#page-header.post-bg[style*="cover_hana."] { --ratio: 1.16; --offset: 0.034; }
+#page-header.post-bg[style*="cover_haru."] { --ratio: 2; --offset: -0.12; }
+#page-header.post-bg[style*="cover_harusaki."] { --ratio: 4.4; --offset: 0.16; }
+#page-header.post-bg[style*="cover_maboroshi."] { --ratio: 3.1; --offset: 0.137; }
+#page-header.post-bg[style*="cover_ruka."] { --ratio: 2.4; --offset: 0.13; }
+#page-header.post-bg[style*="cover_sakanobo."] { --ratio: 2.33; --offset: 0.086; }
+#page-header.post-bg[style*="cover_turihashi."] { --ratio: 3.75; --offset: 0.138; }
+#page-header.post-bg[style*="cover_ureisakura."] { --ratio: 3.32; --offset: 0.375; }
+#page-header.post-bg[style*="evernightvalentine."] { --ratio: 1.72; --offset: 0.19; }
+#page-header.post-bg[style*="kaf."] { --ratio: 3.65; --offset: 0.635; }
+#page-header.post-bg[style*="uika."] { --ratio: 2.08; --offset: 0.062; }
+#page-header.post-bg[style*="/img/display/"]:not([style*="cover_bakutann."])::before {
+  z-index: -2;
+  background: linear-gradient(180deg, rgba(14,17,24,.27) 0%, rgba(14,17,24,.36) 45%, rgba(14,17,24,.85) 100%);
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
+}
+#page-header.post-bg[style*="/img/display/"]:not([style*="cover_bakutann."])::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: var(--cover-gap, 0px) 0 0;
+  margin-left: max(0px, (100% - var(--span)) * .66);
+  width: min(100%, var(--span));
+  background-image: inherit;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-position: center clamp(100%, 50% + var(--offset, 0) * var(--span) - var(--lift) * var(--frame), 0px);
+  filter: brightness(.9);
+  --fade: clamp(0px, 100vw - var(--rail) - var(--span), var(--span) * .22);
+  mask-image: linear-gradient(to right, transparent, black var(--fade), black calc(100% - var(--fade)), transparent),
+              linear-gradient(black 32%, rgba(0,0,0,.92) 61%, transparent);
+  mask-composite: intersect;
+}
+@media (max-width: 1099px) {
+  #page-header.post-bg[style*="/img/display/"]:not([style*="cover_bakutann."]) {
+    --cover-gap: var(--bar);
+    --frame: 11rem;
+    --lift: .085;
+    padding-top: calc(var(--bar) + 8.35rem);
+  }
+  #page-header.post-bg[style*="/img/display/"]:not([style*="cover_bakutann."])::after {
+    height: var(--frame);
+    bottom: auto;
+  }
+  #page-header.post-bg[style*="/img/display/"]:not([style*="cover_bakutann."])::before {
+    background: linear-gradient(transparent, rgba(14,17,24,.18) 45%, rgba(14,17,24,.74) 80%, rgba(14,17,24,.86));
+  }
+}
+
+/* Article lists and book cards use the original aspect ratio before cropping. */
+img[src*="/img/display/cover_atokaki"] { object-position: center 35%; }
+img[src*="/img/display/cover_christmas"] { object-position: center 0%; }
+img[src*="/img/display/cover_hana"] { object-position: center 48%; }
+img[src*="/img/display/cover_haru"] { object-position: center 64%; }
+img[src*="/img/display/cover_harusaki"] { object-position: center 5%; }
+img[src*="/img/display/cover_maboroshi"] { object-position: center 20%; }
+img[src*="/img/display/cover_ruka"] { object-position: center 37%; }
+img[src*="/img/display/cover_sakanobo"] { object-position: center 34%; }
+img[src*="/img/display/cover_turihashi"] { object-position: center 30%; }
+img[src*="/img/display/cover_ureisakura"] { object-position: center 7%; }
+img[src*="/img/display/evernightvalentine"] { object-position: center 26%; }
+img[src*="/img/display/kaf"] { object-position: center 0%; }
+img[src*="/img/display/uika"] { object-position: center 39%; }
 #page-header.post-bg:not([style]) { background: linear-gradient(180deg, var(--wash) 0%, var(--paper) 100%); }
 #page-header.post-bg:not([style])::before { background: none; }
 #page-header.post-bg:not([style]) .post-title, .read-mode #page-header .post-title { color: var(--ink); text-shadow: none; }

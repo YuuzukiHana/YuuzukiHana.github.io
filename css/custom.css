@@ -1016,6 +1016,15 @@ html:is(:lang(fr), :lang(en), :lang(ja)) #reading-home :is(h2, h1:not(.mast-titl
   }
 }
 
+/* A picture starts with a source element, so the theme's :first-child
+   sizing misses the actual image in the sidebar and archives. */
+#aside-content .thumbnail picture > img,
+.article-sort-item-img picture > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 /* Article lists and book cards use the original aspect ratio before cropping. */
 img[src*="/img/display/cover_atokaki"] { object-position: center 35%; }
 img[src*="/img/display/cover_christmas"] { object-position: center 0%; }

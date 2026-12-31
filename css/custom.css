@@ -969,6 +969,7 @@ html:is(:lang(fr), :lang(en), :lang(ja)) #reading-home :is(h2, h1:not(.mast-titl
 #page-header.post-bg[style*="cover_haru."] { --ratio: 2; --offset: -0.12; }
 #page-header.post-bg[style*="cover_harusaki."] { --ratio: 4.4; --offset: 0.16; }
 #page-header.post-bg[style*="cover_maboroshi."] { --ratio: 3.1; --offset: 0.137; }
+#page-header.post-bg[style*="cover_palimpsest."] { --ratio: 3.9; --offset: 0.17; }
 #page-header.post-bg[style*="cover_ruka."] { --ratio: 2.4; --offset: 0.13; }
 #page-header.post-bg[style*="cover_sakanobo."] { --ratio: 2.33; --offset: 0.086; }
 #page-header.post-bg[style*="cover_turihashi."] { --ratio: 3.75; --offset: 0.138; }
@@ -1032,6 +1033,7 @@ img[src*="/img/display/cover_hana"] { object-position: center 48%; }
 img[src*="/img/display/cover_haru"] { object-position: center 64%; }
 img[src*="/img/display/cover_harusaki"] { object-position: center 5%; }
 img[src*="/img/display/cover_maboroshi"] { object-position: center 20%; }
+img[src*="/img/display/cover_palimpsest"] { object-position: 45% 15%; }
 img[src*="/img/display/cover_ruka"] { object-position: center 37%; }
 img[src*="/img/display/cover_sakanobo"] { object-position: center 34%; }
 img[src*="/img/display/cover_turihashi"] { object-position: center 30%; }

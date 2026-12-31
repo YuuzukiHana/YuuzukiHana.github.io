@@ -1,195 +1,39 @@
-<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>AI Wallpaper Studio (Ver 1.3) | VesperLuna</title><meta name="author" content="Yuuzuki Hanashiro"><meta name="copyright" content="Yuuzuki Hanashiro"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="Ver 1.3：在 Windows 上为 ChatGPT、Gemini、Antigravity 与 DeepSeek Harness 注入图片或循环视频壁纸，新增全端壁纸明暗自适应字体&#x2F;毛玻璃配色、Antigravity 中文版直启、分 AI 独立配图与防僵死自愈启动。">
-<meta property="og:type" content="website">
-<meta property="og:title" content="AI Wallpaper Studio (Ver 1.3)">
-<meta property="og:url" content="https://yuuzukihana.github.io/tools/ai-wallpaper-studio/index.html">
-<meta property="og:site_name" content="VesperLuna">
-<meta property="og:description" content="Ver 1.3：在 Windows 上为 ChatGPT、Gemini、Antigravity 与 DeepSeek Harness 注入图片或循环视频壁纸，新增全端壁纸明暗自适应字体&#x2F;毛玻璃配色、Antigravity 中文版直启、分 AI 独立配图与防僵死自愈启动。">
-<meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="https://yuuzukihana.github.io/img/display/avatar.webp">
-<meta property="article:published_time" content="2026-12-10T16:00:00.000Z">
-<meta property="article:modified_time" content="2026-12-20T16:00:00.000Z">
-<meta property="article:author" content="Yuuzuki Hanashiro">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:image" content="https://yuuzukihana.github.io/img/display/avatar.webp"><script type="application/ld+json"></script><link rel="shortcut icon" href="/img/display/icon.png"><link rel="canonical" href="https://yuuzukihana.github.io/tools/ai-wallpaper-studio/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.7.2"><link rel="stylesheet" href="/lib/fontawesome/css/all.min.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="/lib/fontawesome/css/all.min.css"></noscript><script>
-    (() => {
-      
-    const saveToLocal = {
-      set: (key, value, ttl) => {
-        try {
-          const data = { value }
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Ver 1.3：在 Windows 上为 ChatGPT、Gemini、Antigravity 与 DeepSeek Harness 注入图片或循环视频壁纸，新增全端壁纸明暗自适应字体/毛玻璃配色、Antigravity 中文版直启、分 AI 独立配图与防僵死自愈启动。"><meta name="theme-color" content="#fcfcfd" id="meta-theme-color"><link rel="icon" href="/img/display/icon.png" type="image/png"><link rel="preload" href="/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/cormorant-garamond-latin-500-italic.woff2" as="font" type="font/woff2" crossorigin><title>AI Wallpaper Studio (Ver 1.3) | VesperLuna</title><meta name="astro-view-transitions-enabled" content="true"><meta name="astro-view-transitions-fallback" content="animate"><script type="module" src="/_assets/ClientRouter.astro_astro_type_script_index_0_lang.B1s6EZz0.js"></script><script>
+      ;(function () {
+        function applyBootPrefs(doc) {
+          var root = doc.documentElement
+          root.classList.add('js-reveal')
+          try {
+            var theme = localStorage.getItem('vesperluna.theme') || 'light'
+            root.dataset.theme = theme === 'dark' ? 'dark' : 'light'
+            var meta = doc.getElementById('meta-theme-color')
+            if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b0f18' : '#fcfcfd')
 
-          if (ttl != null) {
-            data.expiry = Date.now() + ttl * 86400000
-          }
+            var lang = localStorage.getItem('vesperluna.language')
+            if (lang === 'zh-CN' || lang === 'ja' || lang === 'en' || lang === 'fr') {
+              root.lang = lang
+            }
 
-          localStorage.setItem(key, JSON.stringify(data))
-        } catch (e) {
-          console.error(e)
+            var proseSize = localStorage.getItem('vesperluna.proseSize')
+            if (proseSize === 'sm' || proseSize === 'lg') {
+              root.dataset.proseSize = proseSize
+            } else {
+              delete root.dataset.proseSize
+            }
+          } catch (e) {}
         }
-      },
-      get: key => {
-        const itemStr = localStorage.getItem(key)
-        if (!itemStr) return
-
-        try {
-          const data = JSON.parse(itemStr)
-
-          if (data.expiry && Date.now() > data.expiry) {
-            localStorage.removeItem(key)
-            return
-          }
-
-          return data.value
-        } catch {
-          localStorage.removeItem(key)
-        }
-      }
-    }
-
-    const scriptCache = new Map()
-    const cssCache = new Map()
-    window.btf = {
-      saveToLocal,
-      getScript: (url, attr = {}) => {
-        if (scriptCache.has(url)) {
-          return scriptCache.get(url)
-        }
-
-        const promise = new Promise((resolve, reject) => {
-          const script = document.createElement('script')
-
-          script.src = url
-          script.async = true
-
-          for (const key in attr) {
-            script.setAttribute(key, attr[key])
-          }
-
-          script.onload = resolve
-          script.onerror = reject
-
-          document.head.appendChild(script)
+        applyBootPrefs(document)
+        document.addEventListener('astro:before-swap', function (ev) {
+          applyBootPrefs(ev.newDocument)
         })
-
-        scriptCache.set(url, promise)
-
-        return promise
-      },
-      getCSS: (url, id) => {
-        if (cssCache.has(url)) {
-          return cssCache.get(url)
-        }
-
-        const promise = new Promise((resolve, reject) => {
-          const link = document.createElement('link')
-
-          link.rel = 'stylesheet'
-          link.href = url
-
-          if (id) {
-            link.id = id
-          }
-
-          link.onload = resolve
-          link.onerror = reject
-
-          document.head.appendChild(link)
-        })
-
-        cssCache.set(url, promise)
-
-        return promise
-      },
-      addGlobalFn: (key, fn, name = false, parent = window) => {
-        if (!false && key.startsWith('pjax')) return
-        const globalFn = parent.globalFn || {}
-        globalFn[key] = globalFn[key] || {}
-        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
-        parent.globalFn = globalFn
-      }
-    }
-  
-      
-      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
-      const activateDarkMode = () => {
-        document.documentElement.dataset.theme = 'dark'
-        if (metaThemeColor !== null) {
-          metaThemeColor.setAttribute('content', '#0e1118')
-        }
-      }
-      const activateLightMode = () => {
-        document.documentElement.dataset.theme = 'light'
-        if (metaThemeColor !== null) {
-          metaThemeColor.setAttribute('content', '#ffffff')
-        }
-      }
-
-      btf.activateDarkMode = activateDarkMode
-      btf.activateLightMode = activateLightMode
-
-      const theme = saveToLocal.get('theme')
-    
-          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
-        
-      
-      const asideStatus = saveToLocal.get('aside-status')
-      if (asideStatus !== undefined) {
-        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
-      }
-    
-      
-    const detectApple = () => {
-      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
-        document.documentElement.classList.add('apple')
-      }
-    }
-    detectApple()
-  
-    })()
-  </script><script>const GLOBAL_CONFIG = {
-  root: '/',
-  algolia: undefined,
-  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"pagination":{"enable":false,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
-  translate: undefined,
-  highlight: {"plugin":null,"highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
-  copy: {
-    success: '复制成功',
-    error: '复制失败',
-    noSupport: '浏览器不支持'
-  },
-  relativeDate: {
-    homepage: false,
-    post: false
-  },
-  runtime: '',
-  dateSuffix: {
-    just: '刚刚',
-    min: '分钟前',
-    hour: '小时前',
-    day: '天前',
-    month: '个月前'
-  },
-  copyright: undefined,
-  lightbox: 'null',
-  Snackbar: undefined,
-  infinitegrid: {
-    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.1/dist/infinitegrid.min.js',
-    buttonText: '加载更多'
-  },
-  isPhotoFigcaption: false,
-  islazyloadPlugin: false,
-  isAnchor: false,
-  percent: {
-    toc: true,
-    rightside: false,
-  },
-  autoDarkmode: false
-}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
-  title: 'AI Wallpaper Studio (Ver 1.3)',
-  isHighlightShrink: false,
-  isToc: false,
-  pageType: 'component'
-}</script><link rel="preload" href="/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/cormorant-garamond-latin-500-italic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/css/custom.css?v=yuuzuki8"><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><picture><source type="image/avif" srcset="/img/display/avatar.avif"><img src="/img/display/avatar.webp" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar" decoding="async" width="360" height="360" loading="lazy"/></picture></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">24</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">13</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">7</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/#catalogue"><span> 书目</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/changelog/"><span> 更新日志</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><span> 关于</span></a></div></div></div></div><div class="page" id="body-wrap"><header class="not-top-img" id="page-header"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><img class="site-icon" src="/img/moon.svg" alt="Logo" loading='lazy'><span class="site-name">VesperLuna</span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/#catalogue"><span> 书目</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/changelog/"><span> 更新日志</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><span> 关于</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><h1 class="title-seo">AI Wallpaper Studio (Ver 1.3)</h1></header><main class="layout hide-aside" id="content-inner"><div id="page"><h1 class="page-title">AI Wallpaper Studio (Ver 1.3)</h1><article id="article-container"><p>Ver 1.3：在 Windows 上为 ChatGPT、Gemini、Antigravity 与 DeepSeek Harness 注入图片或循环视频壁纸，新增全端壁纸明暗自适应字体/毛玻璃配色、Antigravity 中文版直启、分 AI 独立配图与防僵死自愈启动。</p><p><a href="/downloads/AI_Wallpaper_Studio-Windows.zip?v=1.3" download>下载 Windows 版（ZIP）</a> · <a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/tree/main/projects/AI_Wallpaper_Studio">在 GitHub 查看源码</a></p><h2 id="核心特性">核心特性</h2>
+      })()
+    </script><link rel="stylesheet" href="/_assets/index.D1ydWGTQ.css"></head> <body> <canvas id="ambient-motes" data-astro-transition-persist="ambient-motes" aria-hidden="true"></canvas> <div class="page-veil" id="page-veil" data-astro-transition-persist="page-veil" aria-hidden="true"> <div class="page-veil-emblem"> <img src="/img/moon.svg" alt="" width="36" height="36" decoding="async"> <span lang="en">VesperLuna</span> </div> </div> <aside class="site-rail" id="site-rail" data-astro-transition-persist="site-rail" aria-label="主导航"> <div class="rail-brand"> <a class="brand-link" href="/"> <img class="brand-icon" src="/img/moon.svg" alt="" width="32" height="32" decoding="async"> <span class="brand-wordmark"> <span class="brand-title">VesperLuna</span> <span class="brand-sub" lang="ja">夕月</span> </span> </a> </div> <nav class="rail-nav" id="rail-nav" aria-label="栏目"> <a class="rail-link" href="/" data-nav-match="home"> <span class="rail-link-label" data-i18n="首页">首页</span> <span class="rail-link-en" lang="en" aria-hidden="true">Home</span> </a><a class="rail-link" href="/#catalogue" data-nav-match="catalogue"> <span class="rail-link-label" data-i18n="书目">书目</span> <span class="rail-link-en" lang="en" aria-hidden="true">Catalogue</span> </a><a class="rail-link" href="/archives/" data-nav-match="prefix"> <span class="rail-link-label" data-i18n="归档">归档</span> <span class="rail-link-en" lang="en" aria-hidden="true">Archives</span> </a><a class="rail-link" href="/categories/" data-nav-match="prefix"> <span class="rail-link-label" data-i18n="分类">分类</span> <span class="rail-link-en" lang="en" aria-hidden="true">Categories</span> </a><a class="rail-link" href="/tags/" data-nav-match="prefix"> <span class="rail-link-label" data-i18n="标签">标签</span> <span class="rail-link-en" lang="en" aria-hidden="true">Tags</span> </a><a class="rail-link" href="/changelog/" data-nav-match="prefix"> <span class="rail-link-label" data-i18n="更新日志">更新日志</span> <span class="rail-link-en" lang="en" aria-hidden="true">Changelog</span> </a><a class="rail-link" href="/about/" data-nav-match="prefix"> <span class="rail-link-label" data-i18n="关于">关于</span> <span class="rail-link-en" lang="en" aria-hidden="true">About</span> </a> </nav> <div class="rail-tools"> <button type="button" class="rail-icon-btn" id="search-trigger" aria-haspopup="dialog" aria-controls="search-modal" data-i18n-aria="搜索文章" data-i18n-title="搜索文章" aria-label="搜索文章" title="搜索文章 (Ctrl+K)"> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" aria-hidden="true"> <circle cx="10.5" cy="10.5" r="7"></circle> <path d="M15.8 15.8 21 21"></path> </svg> </button> <button type="button" class="rail-icon-btn theme-btn" id="theme-switch" aria-pressed="false" data-i18n-aria="日间和夜间模式切换" data-i18n-title="日间和夜间模式切换" aria-label="日间和夜间模式切换" title="日间和夜间模式切换"> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path class="icon-moon" d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"></path> <g class="icon-sun"> <circle cx="12" cy="12" r="4"></circle> <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path> </g> </svg> </button> <div class="lang-wrap"> <select class="lang-select" id="lang-select" data-i18n-aria="语言" aria-label="语言"> <option value="zh-CN" lang="zh-CN">中文</option><option value="ja" lang="ja">日本語</option><option value="en" lang="en">English</option><option value="fr" lang="fr">Français</option> </select> </div> </div> </aside> <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-hidden="true" data-i18n-aria="搜索文章" aria-label="搜索文章" data-astro-transition-persist="search-modal"> <div class="search-sheet"> <div class="search-head"> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"> <circle cx="10.5" cy="10.5" r="7"></circle> <path d="M15.8 15.8 21 21"></path> </svg> <input type="search" class="search-input" id="global-search-input" autocomplete="off" spellcheck="false" placeholder="输入标题、分类、标签或正文关键词…" data-i18n-placeholder="输入标题、分类、标签或正文关键词…" data-i18n-aria="搜索文章" aria-label="搜索文章"> <button type="button" class="search-close" id="search-close" data-i18n-aria="关闭搜索" aria-label="关闭搜索">
+×
+</button> </div> <div class="search-results" id="global-search-results" role="listbox"></div> <div class="search-foot"> <span id="global-search-stats" data-i18n="密码保护篇章仅支持标题与栏目检索">密码保护篇章仅支持标题与栏目检索</span> <span>ESC</span> </div> </div> </div> <div class="site-shell"> <div class="reading-progress" id="reading-progress" aria-hidden="true"></div> <main class="site-main page-stage" id="main-content" data-is-article="1">  <article> <header class="post-hero"> <div class="post-hero-inner"> <div class="post-hero-kicker"> <span data-i18n="实用组件">实用组件</span> </div> <h1 class="post-hero-title">AI Wallpaper Studio (Ver 1.3)</h1> <p class="post-hero-subtitle" style="max-width: 48em;">Ver 1.3：在 Windows 上为 ChatGPT、Gemini、Antigravity 与 DeepSeek Harness 注入图片或循环视频壁纸，新增全端壁纸明暗自适应字体/毛玻璃配色、Antigravity 中文版直启、分 AI 独立配图与防僵死自愈启动。</p> <div class="post-hero-meta"> <span class="post-hero-meta-item"> <span data-i18n="发表于">发表于</span> <time datetime="2026-12-11">2026-12-11</time> </span>  <span class="post-hero-meta-sep" aria-hidden="true">·</span> <span class="post-hero-meta-item"> <span data-i18n="更新于">更新于</span> <time datetime="2026-12-21">2026-12-21</time> </span>  </div> <div class="tool-actions"> <a class="component-download" href="/downloads/AI_Wallpaper_Studio-Windows.zip?v=1.3" download data-i18n="下载 Windows 版（ZIP）">
+下载 Windows 版（ZIP）
+</a> <a class="component-guide" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/tree/main/projects/AI_Wallpaper_Studio" target="_blank" rel="noopener noreferrer" data-i18n="在 GitHub 查看源码">
+在 GitHub 查看源码
+</a> </div> </div> </header> <div class="article-workspace"> <div class="article-column"> <div class="prose"><h2 id="核心特性">核心特性</h2>
 <ul>
 <li><strong>全端壁纸明暗自适应字体与毛玻璃</strong>：对图片与动态循环视频壁纸进行实时亮度与反差采样——浅色壁纸自动切换高对比深色文字、浅色毛玻璃面板与柔光遮罩，彻底解决浅色背景下灰字看不清的问题；深色与高反差壁纸自动提亮次级灰字并添加克制微描边保护，支持 ChatGPT、Gemini、Antigravity、DeepSeek Harness 全端生效，并可在控制端手动切换或关闭。</li>
 <li><strong>内部 DOM 实时注入（非顶层贴图）</strong>：壁纸直接注入目标页面底层 DOM，不遮挡鼠标点击、文字选中、滚轮滚动与输入框焦点，同时自动为侧边栏与输入框保留单层毛玻璃与代码/终端区可读底色。</li>
@@ -247,7 +91,7 @@
 </tr>
 </tbody>
 </table>
-<p>下载包中附有维护指南 <code>MAINTENANCE_GUIDE.md</code> 与完整手册 <code>ai_wallpaper_studio_ai.md</code>（含人工排障步骤与五组可供本地 AI 助手使用的提示词）。<a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/blob/main/projects/AI_Wallpaper_Studio/ai_wallpaper_studio_ai.md">在线阅读完整使用手册</a></p>
+<p>下载包中附有维护指南 <code>MAINTENANCE_GUIDE.md</code> 与完整手册 <code>ai_wallpaper_studio_ai.md</code>（含人工排障步骤与五组可供本地 AI 助手使用的提示词）。<a target="_blank" rel="noopener noreferrer" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/blob/main/projects/AI_Wallpaper_Studio/ai_wallpaper_studio_ai.md">在线阅读完整使用手册</a></p>
 <h2 id="使用说明">使用说明</h2>
 <ul>
 <li><strong>分 AI 单独配图</strong>：在左侧顶部目标栏选择「全局默认」或具体某个 AI（ChatGPT / Gemini / Antigravity / DeepSeek），或直接点击场景卡片底部的「配图 / 单独配图」为其设置专属壁纸；需要还原时点「恢复跟随全局」。</li>
@@ -272,4 +116,9 @@
 <li><strong>有绿点，背景仍是纯色</strong>：先确认目标卡片有蓝框，且「实时效果预览」已显示壁纸。若官网或客户端更新导致新增不透明底板，按手册修改程序同目录的 <code>config/selectors.json</code>，点击顶部「重载 DOM 规则」即可热更新，无需重启或重新打包 EXE。</li>
 <li><strong>关闭控制端后客户端会退出吗</strong>：不会。所有通过 <code>▶ 启动</code> 拉起的客户端均与控制端进程完全脱离，但如需切换壁纸或调参仍需保持控制端运行。</li>
 <li><strong>模糊调为零，画面仍不清晰</strong>：先对比原图与控制端预览，确认载入的是原图或原视频而非低分辨率缩略图；若仅目标页面发糊，按手册排查页面自身的 <code>backdrop-filter</code> 规则即可。</li>
-</ul></article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://yuuzukihana.github.io">Yuuzuki Hanashiro</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://yuuzukihana.github.io/tools/ai-wallpaper-studio/index.html">https://yuuzukihana.github.io/tools/ai-wallpaper-studio/index.html</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://yuuzukihana.github.io" target="_blank">VesperLuna</a>！</span></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2025 - 2026 By Yuuzuki Hanashiro</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.2</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.2</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.7.2"></script><script src="/js/main.js?v=5.7.2"></script><div class="js-pjax"></div><script defer src="/js/language.js?v=yuuzuki4"></script><script defer src="/js/reading.js?v=yuuzuki4"></script><script defer src="/js/novel-language.js?v=yuuzuki4"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.7.2"></script></div></div></body></html>
+</ul></div> <script type="application/json" id="static-toc-data">[{"id":"核心特性","text":"核心特性","depth":2},{"id":"安装","text":"安装","depth":2},{"id":"六种场景与接入方式","text":"六种场景与接入方式","depth":2},{"id":"使用说明","text":"使用说明","depth":2},{"id":"常见问题","text":"常见问题","depth":2}]</script> <aside class="post-copyright" aria-label="版权声明"> <p> <strong data-i18n="文章作者">文章作者</strong>：Yuuzuki Hanashiro </p> <p> <strong data-i18n="文章链接">文章链接</strong>：
+<a href="/tools/ai-wallpaper-studio/">https://yuuzukihana.github.io/tools/ai-wallpaper-studio/</a> </p> <p> <strong data-i18n="版权声明">版权声明</strong>：
+<span data-i18n="本博客所有文章除特别声明外，均采用">本博客所有文章除特别声明外，均采用</span>  <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a>  <span data-i18n="许可协议。转载请注明来源">许可协议。转载请注明来源</span> VesperLuna。
+</p> </aside> </div> <aside class="toc-rail" id="toc-rail" aria-label="目录"> <div class="toc-header"> <h2 class="toc-title" data-i18n="目录">目录</h2> <button type="button" class="toc-toggle" id="toc-expand-toggle" hidden data-i18n="展开全部">
+展开全部
+</button> </div> <nav id="desktop-toc-content"></nav> </aside> </div> </article>  </main> <footer class="site-footer"> <div class="footer-inner"> <button type="button" class="footer-emblem" id="replay-overture-footer" data-i18n-title="重播开场" data-i18n-aria="重播开场" title="重播开场" aria-label="重播开场"> <img src="/img/moon.svg" alt="" width="30" height="30" loading="lazy" decoding="async"> </button> <p class="footer-verse" lang="ja"> <span data-i18n="夕月はひたすら遥かなり">夕月はひたすら遥かなり</span> 　 <span data-i18n="それはただしき定めべし">それはただしき定めべし</span> </p> <p class="footer-meta"> <span>© 2024–2026 Yuuzuki Hanashiro</span> <span class="footer-sep" aria-hidden="true">/</span> <a href="https://github.com/YuuzukiHana" target="_blank" rel="noopener noreferrer">GitHub</a> <span class="footer-sep" aria-hidden="true">/</span> <a href="/changelog/" data-i18n="更新日志">更新日志</a> <span class="footer-sep" aria-hidden="true">/</span> <a href="/about/" data-i18n="关于">关于</a> </p> </div> </footer> </div> <div class="floating-tools" id="floating-tools">  <button type="button" class="float-btn float-btn--toc" id="mobile-toc-btn" data-i18n-aria="目录" data-i18n-title="目录" aria-label="目录" title="目录"> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"> <path d="M4 6h16M4 12h11M4 18h14"></path> </svg> </button> <button type="button" class="float-btn" id="prose-size-btn" data-i18n-aria="字号调节" data-i18n-title="字号调节" aria-label="字号调节" title="字号调节"> <span style="font: 500 0.86rem/1 var(--serif);">字</span> </button> <button type="button" class="float-btn" id="reading-mode-btn" aria-pressed="false" data-i18n-aria="阅读模式" data-i18n-title="阅读模式" aria-label="阅读模式" title="阅读模式"> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H10a2 2 0 0 1 2 2v14.5a1.5 1.5 0 0 0-1.5-1.5H4.5A2.5 2.5 0 0 0 2 20.5v-15Z"></path> <path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H14a2 2 0 0 0-2 2v14.5a1.5 1.5 0 0 1 1.5-1.5h6a2.5 2.5 0 0 1 2.5 2.5v-15Z"></path> </svg> </button>  <button type="button" class="float-btn float-btn--top" id="back-to-top" data-i18n-aria="回到顶部" data-i18n-title="回到顶部" aria-label="回到顶部" title="回到顶部"> <svg class="top-ring" viewBox="0 0 42 42" aria-hidden="true"> <circle cx="21" cy="21" r="19" id="top-ring-circle"></circle> </svg> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M12 18V6M6.5 11.5 12 6l5.5 5.5"></path> </svg> </button> </div>  <div class="toc-drawer-backdrop" id="toc-drawer-backdrop" aria-hidden="true"></div> <aside class="toc-drawer" id="toc-drawer" aria-label="目录"> <div class="toc-header"> <h2 class="toc-title" data-i18n="目录">目录</h2> <button type="button" class="search-close" id="toc-drawer-close" aria-label="关闭">×</button> </div> <nav id="mobile-toc-content"></nav> </aside>  <script type="module" src="/_assets/BaseLayout.astro_astro_type_script_index_0_lang.D2PCWrIp.js"></script> </body> </html>

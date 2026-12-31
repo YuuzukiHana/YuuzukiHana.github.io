@@ -1,190 +1,32 @@
-<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>分类: 半夏 | VesperLuna</title><meta name="author" content="Yuuzuki Hanashiro"><meta name="copyright" content="Yuuzuki Hanashiro"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="夕月はひたすら遥かなり それはただしき定めべし">
-<meta property="og:type" content="website">
-<meta property="og:title" content="VesperLuna">
-<meta property="og:url" content="https://yuuzukihana.github.io/categories/%E5%8D%8A%E5%A4%8F/index.html">
-<meta property="og:site_name" content="VesperLuna">
-<meta property="og:description" content="夕月はひたすら遥かなり それはただしき定めべし">
-<meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="https://yuuzukihana.github.io/img/display/avatar.webp">
-<meta property="article:author" content="Yuuzuki Hanashiro">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:image" content="https://yuuzukihana.github.io/img/display/avatar.webp"><script type="application/ld+json"></script><link rel="shortcut icon" href="/img/display/icon.png"><link rel="canonical" href="https://yuuzukihana.github.io/categories/%E5%8D%8A%E5%A4%8F/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.7.2"><link rel="stylesheet" href="/lib/fontawesome/css/all.min.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="/lib/fontawesome/css/all.min.css"></noscript><script>
-    (() => {
-      
-    const saveToLocal = {
-      set: (key, value, ttl) => {
-        try {
-          const data = { value }
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="夕月はひたすら遥かなり — それはただしき定めべし"><meta name="theme-color" content="#fcfcfd" id="meta-theme-color"><link rel="icon" href="/img/display/icon.png" type="image/png"><link rel="preload" href="/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/cormorant-garamond-latin-500-italic.woff2" as="font" type="font/woff2" crossorigin><title>分类 · 半夏 | VesperLuna</title><meta name="astro-view-transitions-enabled" content="true"><meta name="astro-view-transitions-fallback" content="animate"><script type="module" src="/_assets/ClientRouter.astro_astro_type_script_index_0_lang.B1s6EZz0.js"></script><script>
+      ;(function () {
+        function applyBootPrefs(doc) {
+          var root = doc.documentElement
+          root.classList.add('js-reveal')
+          try {
+            var theme = localStorage.getItem('vesperluna.theme') || 'light'
+            root.dataset.theme = theme === 'dark' ? 'dark' : 'light'
+            var meta = doc.getElementById('meta-theme-color')
+            if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b0f18' : '#fcfcfd')
 
-          if (ttl != null) {
-            data.expiry = Date.now() + ttl * 86400000
-          }
+            var lang = localStorage.getItem('vesperluna.language')
+            if (lang === 'zh-CN' || lang === 'ja' || lang === 'en' || lang === 'fr') {
+              root.lang = lang
+            }
 
-          localStorage.setItem(key, JSON.stringify(data))
-        } catch (e) {
-          console.error(e)
+            var proseSize = localStorage.getItem('vesperluna.proseSize')
+            if (proseSize === 'sm' || proseSize === 'lg') {
+              root.dataset.proseSize = proseSize
+            } else {
+              delete root.dataset.proseSize
+            }
+          } catch (e) {}
         }
-      },
-      get: key => {
-        const itemStr = localStorage.getItem(key)
-        if (!itemStr) return
-
-        try {
-          const data = JSON.parse(itemStr)
-
-          if (data.expiry && Date.now() > data.expiry) {
-            localStorage.removeItem(key)
-            return
-          }
-
-          return data.value
-        } catch {
-          localStorage.removeItem(key)
-        }
-      }
-    }
-
-    const scriptCache = new Map()
-    const cssCache = new Map()
-    window.btf = {
-      saveToLocal,
-      getScript: (url, attr = {}) => {
-        if (scriptCache.has(url)) {
-          return scriptCache.get(url)
-        }
-
-        const promise = new Promise((resolve, reject) => {
-          const script = document.createElement('script')
-
-          script.src = url
-          script.async = true
-
-          for (const key in attr) {
-            script.setAttribute(key, attr[key])
-          }
-
-          script.onload = resolve
-          script.onerror = reject
-
-          document.head.appendChild(script)
+        applyBootPrefs(document)
+        document.addEventListener('astro:before-swap', function (ev) {
+          applyBootPrefs(ev.newDocument)
         })
-
-        scriptCache.set(url, promise)
-
-        return promise
-      },
-      getCSS: (url, id) => {
-        if (cssCache.has(url)) {
-          return cssCache.get(url)
-        }
-
-        const promise = new Promise((resolve, reject) => {
-          const link = document.createElement('link')
-
-          link.rel = 'stylesheet'
-          link.href = url
-
-          if (id) {
-            link.id = id
-          }
-
-          link.onload = resolve
-          link.onerror = reject
-
-          document.head.appendChild(link)
-        })
-
-        cssCache.set(url, promise)
-
-        return promise
-      },
-      addGlobalFn: (key, fn, name = false, parent = window) => {
-        if (!false && key.startsWith('pjax')) return
-        const globalFn = parent.globalFn || {}
-        globalFn[key] = globalFn[key] || {}
-        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
-        parent.globalFn = globalFn
-      }
-    }
-  
-      
-      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
-      const activateDarkMode = () => {
-        document.documentElement.dataset.theme = 'dark'
-        if (metaThemeColor !== null) {
-          metaThemeColor.setAttribute('content', '#0e1118')
-        }
-      }
-      const activateLightMode = () => {
-        document.documentElement.dataset.theme = 'light'
-        if (metaThemeColor !== null) {
-          metaThemeColor.setAttribute('content', '#ffffff')
-        }
-      }
-
-      btf.activateDarkMode = activateDarkMode
-      btf.activateLightMode = activateLightMode
-
-      const theme = saveToLocal.get('theme')
-    
-          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
-        
-      
-      const asideStatus = saveToLocal.get('aside-status')
-      if (asideStatus !== undefined) {
-        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
-      }
-    
-      
-    const detectApple = () => {
-      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
-        document.documentElement.classList.add('apple')
-      }
-    }
-    detectApple()
-  
-    })()
-  </script><script>const GLOBAL_CONFIG = {
-  root: '/',
-  algolia: undefined,
-  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"pagination":{"enable":false,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
-  translate: undefined,
-  highlight: {"plugin":null,"highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
-  copy: {
-    success: '复制成功',
-    error: '复制失败',
-    noSupport: '浏览器不支持'
-  },
-  relativeDate: {
-    homepage: false,
-    post: false
-  },
-  runtime: '',
-  dateSuffix: {
-    just: '刚刚',
-    min: '分钟前',
-    hour: '小时前',
-    day: '天前',
-    month: '个月前'
-  },
-  copyright: undefined,
-  lightbox: 'null',
-  Snackbar: undefined,
-  infinitegrid: {
-    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.1/dist/infinitegrid.min.js',
-    buttonText: '加载更多'
-  },
-  isPhotoFigcaption: false,
-  islazyloadPlugin: false,
-  isAnchor: false,
-  percent: {
-    toc: true,
-    rightside: false,
-  },
-  autoDarkmode: false
-}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
-  title: '分类: 半夏',
-  isHighlightShrink: false,
-  isToc: false,
-  pageType: 'category'
-}</script><link rel="preload" href="/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/cormorant-garamond-latin-500-italic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/css/custom.css?v=yuuzuki8"><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><picture><source type="image/avif" srcset="/img/display/avatar.avif"><img src="/img/display/avatar.webp" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar" decoding="async" width="360" height="360" loading="lazy"/></picture></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">24</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">13</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">7</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/#catalogue"><span> 书目</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/changelog/"><span> 更新日志</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><span> 关于</span></a></div></div></div></div><div class="page" id="body-wrap"><header class="not-home-page" id="page-header" style="background-image:url('/img/display/top_bg.webp');background-image:image-set(url('/img/display/top_bg.avif') type('image/avif'),url('/img/display/top_bg.webp') type('image/webp'));"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><img class="site-icon" src="/img/moon.svg" alt="Logo" loading='lazy'><span class="site-name">VesperLuna</span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/#catalogue"><span> 书目</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/changelog/"><span> 更新日志</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><span> 关于</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="page-site-info"><h1 id="site-title">半夏</h1></div></header><main class="layout hide-aside" id="content-inner"><div id="category"><div class="article-sort-title">分类 - 半夏</div><div class="article-sort"><div class="article-sort-item year">2026</div><div class="article-sort-item"><a class="article-sort-item-img" href="/posts/%E8%89%BE%E7%93%A6%E9%9B%B7%E7%89%B9%E4%BC%AF/" title="艾瓦雷特伯"><picture><source type="image/avif" srcset="/img/display/evernightvalentine-thumb.avif"><img src="/img/display/evernightvalentine-thumb.webp" alt="艾瓦雷特伯" onerror="this.onerror=null;this.src='/img/404.jpg'" decoding="async" width="480" height="678" loading="lazy"></picture></a><div class="article-sort-item-info"><div class="article-sort-item-time"><i class="far fa-calendar-alt"></i><time class="post-meta-date-created" datetime="2026-05-24T16:00:00.000Z" title="发表于 2026-05-25 00:00:00">2026-05-25</time></div><a class="article-sort-item-title" href="/posts/%E8%89%BE%E7%93%A6%E9%9B%B7%E7%89%B9%E4%BC%AF/" title="艾瓦雷特伯">艾瓦雷特伯</a></div></div><div class="article-sort-item"><a class="article-sort-item-img" href="/posts/%E6%98%A5%E9%9B%A8%E6%AC%B2%E6%9D%A5/" title="春雨欲来"><picture><source type="image/avif" srcset="/img/display/cover_haru-thumb.avif"><img src="/img/display/cover_haru-thumb.webp" alt="春雨欲来" onerror="this.onerror=null;this.src='/img/404.jpg'" decoding="async" width="480" height="481" loading="lazy"></picture></a><div class="article-sort-item-info"><div class="article-sort-item-time"><i class="far fa-calendar-alt"></i><time class="post-meta-date-created" datetime="2026-04-06T16:00:00.000Z" title="发表于 2026-04-07 00:00:00">2026-04-07</time></div><a class="article-sort-item-title" href="/posts/%E6%98%A5%E9%9B%A8%E6%AC%B2%E6%9D%A5/" title="春雨欲来">春雨欲来</a></div></div><div class="article-sort-item year">2025</div><div class="article-sort-item"><a class="article-sort-item-img" href="/posts/%E8%99%9A%E6%9E%84%E9%95%9C%E9%9D%A2/" title="虚构镜面"><picture><source type="image/avif" srcset="/img/display/cover_maboroshi-thumb.avif"><img src="/img/display/cover_maboroshi-thumb.webp" alt="虚构镜面" onerror="this.onerror=null;this.src='/img/404.jpg'" decoding="async" width="480" height="303" loading="lazy"></picture></a><div class="article-sort-item-info"><div class="article-sort-item-time"><i class="far fa-calendar-alt"></i><time class="post-meta-date-created" datetime="2025-12-22T16:00:00.000Z" title="发表于 2025-12-23 00:00:00">2025-12-23</time></div><a class="article-sort-item-title" href="/posts/%E8%99%9A%E6%9E%84%E9%95%9C%E9%9D%A2/" title="虚构镜面">虚构镜面</a></div></div><div class="article-sort-item"><a class="article-sort-item-img" href="/posts/%E6%B5%81%E8%8A%B1/" title="流花"><picture><source type="image/avif" srcset="/img/display/cover_ruka-thumb.avif"><img src="/img/display/cover_ruka-thumb.webp" alt="流花" onerror="this.onerror=null;this.src='/img/404.jpg'" decoding="async" width="480" height="720" loading="lazy"></picture></a><div class="article-sort-item-info"><div class="article-sort-item-time"><i class="far fa-calendar-alt"></i><time class="post-meta-date-created" datetime="2025-12-18T16:00:00.000Z" title="发表于 2025-12-19 00:00:00">2025-12-19</time></div><a class="article-sort-item-title" href="/posts/%E6%B5%81%E8%8A%B1/" title="流花">流花</a></div></div><div class="article-sort-item"><a class="article-sort-item-img" href="/posts/%E5%90%8E%E8%AE%B0%EF%BC%8C%E5%BA%8F/" title="后记，序"><picture><source type="image/avif" srcset="/img/display/cover_atokaki-thumb.avif"><img src="/img/display/cover_atokaki-thumb.webp" alt="后记，序" onerror="this.onerror=null;this.src='/img/404.jpg'" decoding="async" width="480" height="288" loading="lazy"></picture></a><div class="article-sort-item-info"><div class="article-sort-item-time"><i class="far fa-calendar-alt"></i><time class="post-meta-date-created" datetime="2025-11-23T16:00:00.000Z" title="发表于 2025-11-24 00:00:00">2025-11-24</time></div><a class="article-sort-item-title" href="/posts/%E5%90%8E%E8%AE%B0%EF%BC%8C%E5%BA%8F/" title="后记，序">后记，序</a></div></div><div class="article-sort-item no-article-cover"><div class="article-sort-item-info"><div class="article-sort-item-time"><i class="far fa-calendar-alt"></i><time class="post-meta-date-created" datetime="2025-10-24T16:00:00.000Z" title="发表于 2025-10-25 00:00:00">2025-10-25</time></div><a class="article-sort-item-title" href="/posts/%E5%A5%A5%E3%81%B8%E5%A5%A5%E3%81%B8%E3%81%A8/" title="奥へ奥へと">奥へ奥へと</a></div></div><div class="article-sort-item no-article-cover"><div class="article-sort-item-info"><div class="article-sort-item-time"><i class="far fa-calendar-alt"></i><time class="post-meta-date-created" datetime="2025-10-16T16:00:00.000Z" title="发表于 2025-10-17 00:00:00">2025-10-17</time></div><a class="article-sort-item-title" href="/posts/%E5%85%83%E3%81%B8%E5%85%83%E3%81%B8%E3%81%A8/" title="元へ元へと">元へ元へと</a></div></div><div class="article-sort-item"><a class="article-sort-item-img" href="/posts/%E4%B8%80%E7%A7%8D%E5%9F%BA%E4%BA%8E%E9%95%BF%E6%97%B6%E7%A8%8B%E5%A2%9E%E5%BC%BA%E7%9A%84%E6%97%B6%E9%97%B4%E5%9B%9E%E6%BA%AF%EF%BC%88%E4%B8%8B%EF%BC%89/" title="一种基于长时程增强的时间回溯（下）"><picture><source type="image/avif" srcset="/img/display/cover_sakanobo.avif"><img src="/img/display/cover_sakanobo.webp" alt="一种基于长时程增强的时间回溯（下）" onerror="this.onerror=null;this.src='/img/404.jpg'" decoding="async" width="1024" height="1200" loading="lazy"></picture></a><div class="article-sort-item-info"><div class="article-sort-item-time"><i class="far fa-calendar-alt"></i><time class="post-meta-date-created" datetime="2025-08-24T16:00:00.000Z" title="发表于 2025-08-25 00:00:00">2025-08-25</time></div><a class="article-sort-item-title" href="/posts/%E4%B8%80%E7%A7%8D%E5%9F%BA%E4%BA%8E%E9%95%BF%E6%97%B6%E7%A8%8B%E5%A2%9E%E5%BC%BA%E7%9A%84%E6%97%B6%E9%97%B4%E5%9B%9E%E6%BA%AF%EF%BC%88%E4%B8%8B%EF%BC%89/" title="一种基于长时程增强的时间回溯（下）">一种基于长时程增强的时间回溯（下）</a></div></div><div class="article-sort-item no-article-cover"><div class="article-sort-item-info"><div class="article-sort-item-time"><i class="far fa-calendar-alt"></i><time class="post-meta-date-created" datetime="2025-05-12T16:00:00.000Z" title="发表于 2025-05-13 00:00:00">2025-05-13</time></div><a class="article-sort-item-title" href="/posts/%E4%B8%80%E7%A7%8D%E5%9F%BA%E4%BA%8E%E9%95%BF%E6%97%B6%E7%A8%8B%E5%A2%9E%E5%BC%BA%E7%9A%84%E6%97%B6%E9%97%B4%E5%9B%9E%E6%BA%AF%EF%BC%88%E4%B8%8A%EF%BC%89/" title="一种基于长时程增强的时间回溯（上）">一种基于长时程增强的时间回溯（上）</a></div></div><div class="article-sort-item no-article-cover"><div class="article-sort-item-info"><div class="article-sort-item-time"><i class="far fa-calendar-alt"></i><time class="post-meta-date-created" datetime="2025-05-12T16:00:00.000Z" title="发表于 2025-05-13 00:00:00">2025-05-13</time></div><a class="article-sort-item-title" href="/posts/%E8%A1%8C%E5%90%91%E8%87%B3%E6%B7%B1/" title="行向至深">行向至深</a></div></div></div><nav id="pagination"><div class="pagination"><span class="page-number current">1</span><a class="page-number" href="/categories/%E5%8D%8A%E5%A4%8F/page/2/">2</a><a class="extend next" rel="next" href="/categories/%E5%8D%8A%E5%A4%8F/page/2/"><i class="fas fa-chevron-right fa-fw"></i></a></div></nav></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2025 - 2026 By Yuuzuki Hanashiro</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.2</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.2</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.7.2"></script><script src="/js/main.js?v=5.7.2"></script><div class="js-pjax"></div><script defer src="/js/language.js?v=yuuzuki4"></script><script defer src="/js/reading.js?v=yuuzuki4"></script><script defer src="/js/novel-language.js?v=yuuzuki4"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.7.2"></script></div></div></body></html>
+      })()
+    </script><link rel="stylesheet" href="/_assets/index.D1ydWGTQ.css"></head> <body> <canvas id="ambient-motes" data-astro-transition-persist="ambient-motes" aria-hidden="true"></canvas> <div class="page-veil" id="page-veil" data-astro-transition-persist="page-veil" aria-hidden="true"> <div class="page-veil-emblem"> <img src="/img/moon.svg" alt="" width="36" height="36" decoding="async"> <span lang="en">VesperLuna</span> </div> </div> <aside class="site-rail" id="site-rail" data-astro-transition-persist="site-rail" aria-label="主导航"> <div class="rail-brand"> <a class="brand-link" href="/"> <img class="brand-icon" src="/img/moon.svg" alt="" width="32" height="32" decoding="async"> <span class="brand-wordmark"> <span class="brand-title">VesperLuna</span> <span class="brand-sub" lang="ja">夕月</span> </span> </a> </div> <nav class="rail-nav" id="rail-nav" aria-label="栏目"> <a class="rail-link" href="/" data-nav-match="home"> <span class="rail-link-label" data-i18n="首页">首页</span> <span class="rail-link-en" lang="en" aria-hidden="true">Home</span> </a><a class="rail-link" href="/#catalogue" data-nav-match="catalogue"> <span class="rail-link-label" data-i18n="书目">书目</span> <span class="rail-link-en" lang="en" aria-hidden="true">Catalogue</span> </a><a class="rail-link" href="/archives/" data-nav-match="prefix"> <span class="rail-link-label" data-i18n="归档">归档</span> <span class="rail-link-en" lang="en" aria-hidden="true">Archives</span> </a><a class="rail-link" href="/categories/" data-nav-match="prefix"> <span class="rail-link-label" data-i18n="分类">分类</span> <span class="rail-link-en" lang="en" aria-hidden="true">Categories</span> </a><a class="rail-link" href="/tags/" data-nav-match="prefix"> <span class="rail-link-label" data-i18n="标签">标签</span> <span class="rail-link-en" lang="en" aria-hidden="true">Tags</span> </a><a class="rail-link" href="/changelog/" data-nav-match="prefix"> <span class="rail-link-label" data-i18n="更新日志">更新日志</span> <span class="rail-link-en" lang="en" aria-hidden="true">Changelog</span> </a><a class="rail-link" href="/about/" data-nav-match="prefix"> <span class="rail-link-label" data-i18n="关于">关于</span> <span class="rail-link-en" lang="en" aria-hidden="true">About</span> </a> </nav> <div class="rail-tools"> <button type="button" class="rail-icon-btn" id="search-trigger" aria-haspopup="dialog" aria-controls="search-modal" data-i18n-aria="搜索文章" data-i18n-title="搜索文章" aria-label="搜索文章" title="搜索文章 (Ctrl+K)"> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" aria-hidden="true"> <circle cx="10.5" cy="10.5" r="7"></circle> <path d="M15.8 15.8 21 21"></path> </svg> </button> <button type="button" class="rail-icon-btn theme-btn" id="theme-switch" aria-pressed="false" data-i18n-aria="日间和夜间模式切换" data-i18n-title="日间和夜间模式切换" aria-label="日间和夜间模式切换" title="日间和夜间模式切换"> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path class="icon-moon" d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"></path> <g class="icon-sun"> <circle cx="12" cy="12" r="4"></circle> <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path> </g> </svg> </button> <div class="lang-wrap"> <select class="lang-select" id="lang-select" data-i18n-aria="语言" aria-label="语言"> <option value="zh-CN" lang="zh-CN">中文</option><option value="ja" lang="ja">日本語</option><option value="en" lang="en">English</option><option value="fr" lang="fr">Français</option> </select> </div> </div> </aside> <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-hidden="true" data-i18n-aria="搜索文章" aria-label="搜索文章" data-astro-transition-persist="search-modal"> <div class="search-sheet"> <div class="search-head"> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"> <circle cx="10.5" cy="10.5" r="7"></circle> <path d="M15.8 15.8 21 21"></path> </svg> <input type="search" class="search-input" id="global-search-input" autocomplete="off" spellcheck="false" placeholder="输入标题、分类、标签或正文关键词…" data-i18n-placeholder="输入标题、分类、标签或正文关键词…" data-i18n-aria="搜索文章" aria-label="搜索文章"> <button type="button" class="search-close" id="search-close" data-i18n-aria="关闭搜索" aria-label="关闭搜索">
+×
+</button> </div> <div class="search-results" id="global-search-results" role="listbox"></div> <div class="search-foot"> <span id="global-search-stats" data-i18n="密码保护篇章仅支持标题与栏目检索">密码保护篇章仅支持标题与栏目检索</span> <span>ESC</span> </div> </div> </div> <div class="site-shell"> <div class="reading-progress" id="reading-progress" aria-hidden="true"></div> <main class="site-main page-stage" id="main-content">  <div class="page-container"> <header class="page-header"> <h1 class="page-title"> <span data-i18n="半夏">半夏</span> <small lang="en" aria-hidden="true">Category</small> </h1> <p class="page-lead"> <a href="/categories/" style="color: var(--accent);" data-i18n="分类">分类</a>  ·  <span data-i18n-count="14">14 篇</span> </p> </header> <ol class="archive-list"> <li class="archive-row"> <time class="archive-date" datetime="2026-05-25">2026-05-25</time> <div class="archive-main"> <a class="archive-title" href="/posts/%E8%89%BE%E7%93%A6%E9%9B%B7%E7%89%B9%E4%BC%AF/">艾瓦雷特伯</a>  </div> <div class="archive-thumb"> <picture> <source type="image/avif" srcset="/img/display/evernightvalentine-thumb.avif"> <source type="image/webp" srcset="/img/display/evernightvalentine-thumb.webp"> <img src="/img/display/evernightvalentine-thumb.webp" alt width="480" height="678" loading="lazy" decoding="async" style="object-position: center 26%"> </picture> </div> </li><li class="archive-row"> <time class="archive-date" datetime="2026-04-07">2026-04-07</time> <div class="archive-main"> <a class="archive-title" href="/posts/%E6%98%A5%E9%9B%A8%E6%AC%B2%E6%9D%A5/">春雨欲来</a>  </div> <div class="archive-thumb"> <picture> <source type="image/avif" srcset="/img/display/cover_haru-thumb.avif"> <source type="image/webp" srcset="/img/display/cover_haru-thumb.webp"> <img src="/img/display/cover_haru-thumb.webp" alt width="480" height="481" loading="lazy" decoding="async" style="object-position: center 64%"> </picture> </div> </li><li class="archive-row"> <time class="archive-date" datetime="2025-12-23">2025-12-23</time> <div class="archive-main"> <a class="archive-title" href="/posts/%E8%99%9A%E6%9E%84%E9%95%9C%E9%9D%A2/">虚构镜面</a>  </div> <div class="archive-thumb"> <picture> <source type="image/avif" srcset="/img/display/cover_maboroshi-thumb.avif"> <source type="image/webp" srcset="/img/display/cover_maboroshi-thumb.webp"> <img src="/img/display/cover_maboroshi-thumb.webp" alt width="480" height="303" loading="lazy" decoding="async" style="object-position: center 20%"> </picture> </div> </li><li class="archive-row"> <time class="archive-date" datetime="2025-12-19">2025-12-19</time> <div class="archive-main"> <a class="archive-title" href="/posts/%E6%B5%81%E8%8A%B1/">流花</a>  </div> <div class="archive-thumb"> <picture> <source type="image/avif" srcset="/img/display/cover_ruka-thumb.avif"> <source type="image/webp" srcset="/img/display/cover_ruka-thumb.webp"> <img src="/img/display/cover_ruka-thumb.webp" alt width="480" height="720" loading="lazy" decoding="async" style="object-position: center 37%"> </picture> </div> </li><li class="archive-row"> <time class="archive-date" datetime="2025-11-24">2025-11-24</time> <div class="archive-main"> <a class="archive-title" href="/posts/%E5%90%8E%E8%AE%B0%EF%BC%8C%E5%BA%8F/">后记，序</a>  </div> <div class="archive-thumb"> <picture> <source type="image/avif" srcset="/img/display/cover_atokaki-thumb.avif"> <source type="image/webp" srcset="/img/display/cover_atokaki-thumb.webp"> <img src="/img/display/cover_atokaki-thumb.webp" alt width="480" height="288" loading="lazy" decoding="async" style="object-position: center 35%"> </picture> </div> </li><li class="archive-row"> <time class="archive-date" datetime="2025-10-25">2025-10-25</time> <div class="archive-main"> <a class="archive-title" href="/posts/%E5%A5%A5%E3%81%B8%E5%A5%A5%E3%81%B8%E3%81%A8/">奥へ奥へと</a>  </div>  </li><li class="archive-row"> <time class="archive-date" datetime="2025-10-17">2025-10-17</time> <div class="archive-main"> <a class="archive-title" href="/posts/%E5%85%83%E3%81%B8%E5%85%83%E3%81%B8%E3%81%A8/">元へ元へと</a>  </div>  </li><li class="archive-row"> <time class="archive-date" datetime="2025-08-25">2025-08-25</time> <div class="archive-main"> <a class="archive-title" href="/posts/%E4%B8%80%E7%A7%8D%E5%9F%BA%E4%BA%8E%E9%95%BF%E6%97%B6%E7%A8%8B%E5%A2%9E%E5%BC%BA%E7%9A%84%E6%97%B6%E9%97%B4%E5%9B%9E%E6%BA%AF%EF%BC%88%E4%B8%8B%EF%BC%89/">一种基于长时程增强的时间回溯（下）</a>  </div> <div class="archive-thumb"> <picture> <source type="image/avif" srcset="/img/display/cover_sakanobo-thumb.avif"> <source type="image/webp" srcset="/img/display/cover_sakanobo-thumb.webp"> <img src="/img/display/cover_sakanobo-thumb.webp" alt width="480" height="563" loading="lazy" decoding="async" style="object-position: center 34%"> </picture> </div> </li><li class="archive-row"> <time class="archive-date" datetime="2025-05-13">2025-05-13</time> <div class="archive-main"> <a class="archive-title" href="/posts/%E8%A1%8C%E5%90%91%E8%87%B3%E6%B7%B1/">行向至深</a>  </div>  </li><li class="archive-row"> <time class="archive-date" datetime="2025-05-13">2025-05-13</time> <div class="archive-main"> <a class="archive-title" href="/posts/%E4%B8%80%E7%A7%8D%E5%9F%BA%E4%BA%8E%E9%95%BF%E6%97%B6%E7%A8%8B%E5%A2%9E%E5%BC%BA%E7%9A%84%E6%97%B6%E9%97%B4%E5%9B%9E%E6%BA%AF%EF%BC%88%E4%B8%8A%EF%BC%89/">一种基于长时程增强的时间回溯（上）</a>  </div>  </li><li class="archive-row"> <time class="archive-date" datetime="2025-04-27">2025-04-27</time> <div class="archive-main"> <a class="archive-title" href="/posts/%E9%AA%97%E5%AD%90%E4%B8%8E%E6%96%AF%E5%BE%B7%E5%93%A5%E5%B0%94%E6%91%A9/">骗子与斯德哥尔摩</a>  </div>  </li><li class="archive-row"> <time class="archive-date" datetime="2025-04-19">2025-04-19</time> <div class="archive-main"> <a class="archive-title" href="/posts/%E4%B8%89%E6%97%A5%E6%9C%88/">三日月</a>  </div>  </li><li class="archive-row"> <time class="archive-date" datetime="2025-04-13">2025-04-13</time> <div class="archive-main"> <a class="archive-title" href="/posts/%E6%81%92%E6%B2%99%E6%8A%98%E9%95%9C/">恒沙折镜</a>  </div>  </li><li class="archive-row"> <time class="archive-date" datetime="2025-03-21">2025-03-21</time> <div class="archive-main"> <a class="archive-title" href="/posts/%E5%BF%A7%E9%83%81%E6%A8%B1%E8%8A%B1/">忧郁樱花</a> <div class="archive-sub"> <span data-i18n="密码阅读">密码阅读</span> </div> </div> <div class="archive-thumb"> <picture> <source type="image/avif" srcset="/img/display/cover_ureisakura-thumb.avif"> <source type="image/webp" srcset="/img/display/cover_ureisakura-thumb.webp"> <img src="/img/display/cover_ureisakura-thumb.webp" alt width="480" height="678" loading="lazy" decoding="async" style="object-position: center 7%"> </picture> </div> </li> </ol> </div>  </main> <footer class="site-footer"> <div class="footer-inner"> <button type="button" class="footer-emblem" id="replay-overture-footer" data-i18n-title="重播开场" data-i18n-aria="重播开场" title="重播开场" aria-label="重播开场"> <img src="/img/moon.svg" alt="" width="30" height="30" loading="lazy" decoding="async"> </button> <p class="footer-verse" lang="ja"> <span data-i18n="夕月はひたすら遥かなり">夕月はひたすら遥かなり</span> 　 <span data-i18n="それはただしき定めべし">それはただしき定めべし</span> </p> <p class="footer-meta"> <span>© 2024–2026 Yuuzuki Hanashiro</span> <span class="footer-sep" aria-hidden="true">/</span> <a href="https://github.com/YuuzukiHana" target="_blank" rel="noopener noreferrer">GitHub</a> <span class="footer-sep" aria-hidden="true">/</span> <a href="/changelog/" data-i18n="更新日志">更新日志</a> <span class="footer-sep" aria-hidden="true">/</span> <a href="/about/" data-i18n="关于">关于</a> </p> </div> </footer> </div> <div class="floating-tools" id="floating-tools">  <button type="button" class="float-btn float-btn--top" id="back-to-top" data-i18n-aria="回到顶部" data-i18n-title="回到顶部" aria-label="回到顶部" title="回到顶部"> <svg class="top-ring" viewBox="0 0 42 42" aria-hidden="true"> <circle cx="21" cy="21" r="19" id="top-ring-circle"></circle> </svg> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M12 18V6M6.5 11.5 12 6l5.5 5.5"></path> </svg> </button> </div>  <script type="module" src="/_assets/BaseLayout.astro_astro_type_script_index_0_lang.D2PCWrIp.js"></script> </body> </html>

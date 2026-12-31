@@ -1,197 +1,32 @@
-<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>更新日志 | VesperLuna</title><meta name="author" content="Yuuzuki Hanashiro"><meta name="copyright" content="Yuuzuki Hanashiro"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="夕月はひたすら遥かなり それはただしき定めべし">
-<meta property="og:type" content="website">
-<meta property="og:title" content="更新日志">
-<meta property="og:url" content="https://yuuzukihana.github.io/changelog/index.html">
-<meta property="og:site_name" content="VesperLuna">
-<meta property="og:description" content="夕月はひたすら遥かなり それはただしき定めべし">
-<meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="https://yuuzukihana.github.io/img/display/avatar.webp">
-<meta property="article:published_time" content="2026-12-28T12:00:23.241Z">
-<meta property="article:modified_time" content="2026-12-02T12:44:44.913Z">
-<meta property="article:author" content="Yuuzuki Hanashiro">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:image" content="https://yuuzukihana.github.io/img/display/avatar.webp"><script type="application/ld+json"></script><link rel="shortcut icon" href="/img/display/icon.png"><link rel="canonical" href="https://yuuzukihana.github.io/changelog/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.7.2"><link rel="stylesheet" href="/lib/fontawesome/css/all.min.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="/lib/fontawesome/css/all.min.css"></noscript><script>
-    (() => {
-      
-    const saveToLocal = {
-      set: (key, value, ttl) => {
-        try {
-          const data = { value }
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="夕月はひたすら遥かなり — それはただしき定めべし"><meta name="theme-color" content="#fcfcfd" id="meta-theme-color"><link rel="icon" href="/img/display/icon.png" type="image/png"><link rel="preload" href="/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/cormorant-garamond-latin-500-italic.woff2" as="font" type="font/woff2" crossorigin><title data-title-key="更新日志">更新日志 | VesperLuna</title><meta name="astro-view-transitions-enabled" content="true"><meta name="astro-view-transitions-fallback" content="animate"><script type="module" src="/_assets/ClientRouter.astro_astro_type_script_index_0_lang.B1s6EZz0.js"></script><script>
+      ;(function () {
+        function applyBootPrefs(doc) {
+          var root = doc.documentElement
+          root.classList.add('js-reveal')
+          try {
+            var theme = localStorage.getItem('vesperluna.theme') || 'light'
+            root.dataset.theme = theme === 'dark' ? 'dark' : 'light'
+            var meta = doc.getElementById('meta-theme-color')
+            if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b0f18' : '#fcfcfd')
 
-          if (ttl != null) {
-            data.expiry = Date.now() + ttl * 86400000
-          }
+            var lang = localStorage.getItem('vesperluna.language')
+            if (lang === 'zh-CN' || lang === 'ja' || lang === 'en' || lang === 'fr') {
+              root.lang = lang
+            }
 
-          localStorage.setItem(key, JSON.stringify(data))
-        } catch (e) {
-          console.error(e)
+            var proseSize = localStorage.getItem('vesperluna.proseSize')
+            if (proseSize === 'sm' || proseSize === 'lg') {
+              root.dataset.proseSize = proseSize
+            } else {
+              delete root.dataset.proseSize
+            }
+          } catch (e) {}
         }
-      },
-      get: key => {
-        const itemStr = localStorage.getItem(key)
-        if (!itemStr) return
-
-        try {
-          const data = JSON.parse(itemStr)
-
-          if (data.expiry && Date.now() > data.expiry) {
-            localStorage.removeItem(key)
-            return
-          }
-
-          return data.value
-        } catch {
-          localStorage.removeItem(key)
-        }
-      }
-    }
-
-    const scriptCache = new Map()
-    const cssCache = new Map()
-    window.btf = {
-      saveToLocal,
-      getScript: (url, attr = {}) => {
-        if (scriptCache.has(url)) {
-          return scriptCache.get(url)
-        }
-
-        const promise = new Promise((resolve, reject) => {
-          const script = document.createElement('script')
-
-          script.src = url
-          script.async = true
-
-          for (const key in attr) {
-            script.setAttribute(key, attr[key])
-          }
-
-          script.onload = resolve
-          script.onerror = reject
-
-          document.head.appendChild(script)
+        applyBootPrefs(document)
+        document.addEventListener('astro:before-swap', function (ev) {
+          applyBootPrefs(ev.newDocument)
         })
-
-        scriptCache.set(url, promise)
-
-        return promise
-      },
-      getCSS: (url, id) => {
-        if (cssCache.has(url)) {
-          return cssCache.get(url)
-        }
-
-        const promise = new Promise((resolve, reject) => {
-          const link = document.createElement('link')
-
-          link.rel = 'stylesheet'
-          link.href = url
-
-          if (id) {
-            link.id = id
-          }
-
-          link.onload = resolve
-          link.onerror = reject
-
-          document.head.appendChild(link)
-        })
-
-        cssCache.set(url, promise)
-
-        return promise
-      },
-      addGlobalFn: (key, fn, name = false, parent = window) => {
-        if (!false && key.startsWith('pjax')) return
-        const globalFn = parent.globalFn || {}
-        globalFn[key] = globalFn[key] || {}
-        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
-        parent.globalFn = globalFn
-      }
-    }
-  
-      
-      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
-      const activateDarkMode = () => {
-        document.documentElement.dataset.theme = 'dark'
-        if (metaThemeColor !== null) {
-          metaThemeColor.setAttribute('content', '#0e1118')
-        }
-      }
-      const activateLightMode = () => {
-        document.documentElement.dataset.theme = 'light'
-        if (metaThemeColor !== null) {
-          metaThemeColor.setAttribute('content', '#ffffff')
-        }
-      }
-
-      btf.activateDarkMode = activateDarkMode
-      btf.activateLightMode = activateLightMode
-
-      const theme = saveToLocal.get('theme')
-    
-          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
-        
-      
-      const asideStatus = saveToLocal.get('aside-status')
-      if (asideStatus !== undefined) {
-        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
-      }
-    
-      
-    const detectApple = () => {
-      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
-        document.documentElement.classList.add('apple')
-      }
-    }
-    detectApple()
-  
-    })()
-  </script><script>const GLOBAL_CONFIG = {
-  root: '/',
-  algolia: undefined,
-  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"pagination":{"enable":false,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
-  translate: undefined,
-  highlight: {"plugin":null,"highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
-  copy: {
-    success: '复制成功',
-    error: '复制失败',
-    noSupport: '浏览器不支持'
-  },
-  relativeDate: {
-    homepage: false,
-    post: false
-  },
-  runtime: '',
-  dateSuffix: {
-    just: '刚刚',
-    min: '分钟前',
-    hour: '小时前',
-    day: '天前',
-    month: '个月前'
-  },
-  copyright: undefined,
-  lightbox: 'null',
-  Snackbar: undefined,
-  infinitegrid: {
-    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.1/dist/infinitegrid.min.js',
-    buttonText: '加载更多'
-  },
-  isPhotoFigcaption: false,
-  islazyloadPlugin: false,
-  isAnchor: false,
-  percent: {
-    toc: true,
-    rightside: false,
-  },
-  autoDarkmode: false
-}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
-  title: '更新日志',
-  isHighlightShrink: false,
-  isToc: false,
-  pageType: 'changelog'
-}</script><link rel="preload" href="/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/cormorant-garamond-latin-500-italic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/css/custom.css?v=yuuzuki8"><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><picture><source type="image/avif" srcset="/img/display/avatar.avif"><img src="/img/display/avatar.webp" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar" decoding="async" width="360" height="360" loading="lazy"/></picture></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">24</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">13</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">7</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/#catalogue"><span> 书目</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/changelog/"><span> 更新日志</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><span> 关于</span></a></div></div></div></div><div class="page" id="body-wrap"><header class="not-home-page" id="page-header" style="background-image:url('/img/display/top_bg.webp');background-image:image-set(url('/img/display/top_bg.avif') type('image/avif'),url('/img/display/top_bg.webp') type('image/webp'));"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><img class="site-icon" src="/img/moon.svg" alt="Logo" loading='lazy'><span class="site-name">VesperLuna</span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/#catalogue"><span> 书目</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/changelog/"><span> 更新日志</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><span> 关于</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="page-site-info"><h1 id="site-title">更新日志</h1></div></header><main class="layout hide-aside" id="content-inner"><div id="page"><div id="article-container"><div id="change-days"><section data-day="2026-12-11"><h2>2026-12-11</h2><ul><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/530581e86558d6f885810d36be515c741645c502">21:37</a>　AI Wallpaper Studio 下载包附上完整使用手册，介绍页补充四种场景的接入说明与常见问题</li><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/184dbb8cec3fe9163e629a0de892942083aa148c">21:30</a>　首页置顶作品下新增 AI Wallpaper Studio 组件，提供 Windows 版下载、安装激活与使用说明</li></ul></section><section data-day="2026-12-02"><h2>2026-12-02</h2><ul><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/bebcd248e121c5b57dd7c32201741c53b107da6c">20:55</a>　更新日志按站点架构变更自动生成时间轴</li><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/2ace9ca58599f8e9b83d0eb576c4de8d346ba8e6">20:46</a>　加入自动同步的更新日志模块</li></ul></section><section data-day="2026-11-30"><h2>2026-11-30</h2><ul><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/e6e82a6b68a9b8015fa1462dbd9547e1edc615b4">14:14</a>　加入中文、日文、英文和法文界面切换</li></ul></section><section data-day="2026-11-29"><h2>2026-11-29</h2><ul><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/ee7933d3a848d98cf77aa65ca3eb037cc2a1fc86">22:50</a>　导航标记当前栏目，搜索框支持辅助技术识别</li><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/4743b596bc8843be24d700fcbdb75ff5523f553f">13:29</a>　首页书目支持按分类与篇名筛选</li></ul></section><section data-day="2026-11-26"><h2>2026-11-26</h2><ul><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/1ace05f3a6344ccc1dcf03140491f696cb909051">16:16</a>　使用 remark 与 rehype 渲染 Markdown，接入 KaTeX 数学公式</li></ul></section><section data-day="2026-11-22"><h2>2026-11-22</h2><ul><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/5d6d279f7c58bfc744b3d3164aa82f0718f0bba9">14:44</a>　改进导航、站内搜索与图片加载，加入 404 页面</li></ul></section><section data-day="2025-12-06"><h2>2025-12-06</h2><ul><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/b00fee9522758846a776537c480c7f151118b223">18:13</a>　生成站内搜索索引，新增关于页面</li></ul></section><section data-day="2025-12-05"><h2>2025-12-05</h2><ul><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/7d066dbbc7ec0846c095871a7861709b846777b5">21:13</a>　建立分类与标签索引，接入密码阅读</li><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/0e55a3379c41bbe6b238016a2bb3e53705a7d047">17:12</a>　切换至 Butterfly 主题，启用自定义样式</li><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/7781942a595e00df2b743a57e107a60a85c036e6">11:00</a>　搭建首页与按日期浏览的归档页</li><li><a target="_blank" rel="noopener" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/07d3161525cabe10aa153b5f02fec39d3692eb18">11:00</a>　初始化博客发布仓库</li></ul></section></div></div><style>#change-days section { position: relative; border-inline-start: 1px solid var(--light-grey, #aaa); padding: 0 0 1.25rem 1.5rem; margin-inline-start: .45rem; }
-#change-days section::before { content: ''; position: absolute; inset-inline-start: -.32rem; top: .65rem; width: .58rem; height: .58rem; border-radius: 50%; background: var(--theme-color, #a85a46); }
-#change-days h2 { margin: 0 0 .35rem; font-size: 1.15rem; }
-#change-days ul { margin: 0; padding: 0; list-style: none; }
-#change-days li { margin: .2rem 0; padding: 0; }
-#change-days li::marker { content: ''; }</style></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2025 - 2026 By Yuuzuki Hanashiro</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.2</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.2</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.7.2"></script><script src="/js/main.js?v=5.7.2"></script><div class="js-pjax"></div><script defer src="/js/language.js?v=yuuzuki4"></script><script defer src="/js/reading.js?v=yuuzuki4"></script><script defer src="/js/novel-language.js?v=yuuzuki4"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.7.2"></script></div></div></body></html>
+      })()
+    </script><link rel="stylesheet" href="/_assets/index.D1ydWGTQ.css"></head> <body> <canvas id="ambient-motes" data-astro-transition-persist="ambient-motes" aria-hidden="true"></canvas> <div class="page-veil" id="page-veil" data-astro-transition-persist="page-veil" aria-hidden="true"> <div class="page-veil-emblem"> <img src="/img/moon.svg" alt="" width="36" height="36" decoding="async"> <span lang="en">VesperLuna</span> </div> </div> <aside class="site-rail" id="site-rail" data-astro-transition-persist="site-rail" aria-label="主导航"> <div class="rail-brand"> <a class="brand-link" href="/"> <img class="brand-icon" src="/img/moon.svg" alt="" width="32" height="32" decoding="async"> <span class="brand-wordmark"> <span class="brand-title">VesperLuna</span> <span class="brand-sub" lang="ja">夕月</span> </span> </a> </div> <nav class="rail-nav" id="rail-nav" aria-label="栏目"> <a class="rail-link" href="/" data-nav-match="home"> <span class="rail-link-label" data-i18n="首页">首页</span> <span class="rail-link-en" lang="en" aria-hidden="true">Home</span> </a><a class="rail-link" href="/#catalogue" data-nav-match="catalogue"> <span class="rail-link-label" data-i18n="书目">书目</span> <span class="rail-link-en" lang="en" aria-hidden="true">Catalogue</span> </a><a class="rail-link" href="/archives/" data-nav-match="prefix"> <span class="rail-link-label" data-i18n="归档">归档</span> <span class="rail-link-en" lang="en" aria-hidden="true">Archives</span> </a><a class="rail-link" href="/categories/" data-nav-match="prefix"> <span class="rail-link-label" data-i18n="分类">分类</span> <span class="rail-link-en" lang="en" aria-hidden="true">Categories</span> </a><a class="rail-link" href="/tags/" data-nav-match="prefix"> <span class="rail-link-label" data-i18n="标签">标签</span> <span class="rail-link-en" lang="en" aria-hidden="true">Tags</span> </a><a class="rail-link" href="/changelog/" data-nav-match="prefix"> <span class="rail-link-label" data-i18n="更新日志">更新日志</span> <span class="rail-link-en" lang="en" aria-hidden="true">Changelog</span> </a><a class="rail-link" href="/about/" data-nav-match="prefix"> <span class="rail-link-label" data-i18n="关于">关于</span> <span class="rail-link-en" lang="en" aria-hidden="true">About</span> </a> </nav> <div class="rail-tools"> <button type="button" class="rail-icon-btn" id="search-trigger" aria-haspopup="dialog" aria-controls="search-modal" data-i18n-aria="搜索文章" data-i18n-title="搜索文章" aria-label="搜索文章" title="搜索文章 (Ctrl+K)"> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" aria-hidden="true"> <circle cx="10.5" cy="10.5" r="7"></circle> <path d="M15.8 15.8 21 21"></path> </svg> </button> <button type="button" class="rail-icon-btn theme-btn" id="theme-switch" aria-pressed="false" data-i18n-aria="日间和夜间模式切换" data-i18n-title="日间和夜间模式切换" aria-label="日间和夜间模式切换" title="日间和夜间模式切换"> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path class="icon-moon" d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"></path> <g class="icon-sun"> <circle cx="12" cy="12" r="4"></circle> <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path> </g> </svg> </button> <div class="lang-wrap"> <select class="lang-select" id="lang-select" data-i18n-aria="语言" aria-label="语言"> <option value="zh-CN" lang="zh-CN">中文</option><option value="ja" lang="ja">日本語</option><option value="en" lang="en">English</option><option value="fr" lang="fr">Français</option> </select> </div> </div> </aside> <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-hidden="true" data-i18n-aria="搜索文章" aria-label="搜索文章" data-astro-transition-persist="search-modal"> <div class="search-sheet"> <div class="search-head"> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"> <circle cx="10.5" cy="10.5" r="7"></circle> <path d="M15.8 15.8 21 21"></path> </svg> <input type="search" class="search-input" id="global-search-input" autocomplete="off" spellcheck="false" placeholder="输入标题、分类、标签或正文关键词…" data-i18n-placeholder="输入标题、分类、标签或正文关键词…" data-i18n-aria="搜索文章" aria-label="搜索文章"> <button type="button" class="search-close" id="search-close" data-i18n-aria="关闭搜索" aria-label="关闭搜索">
+×
+</button> </div> <div class="search-results" id="global-search-results" role="listbox"></div> <div class="search-foot"> <span id="global-search-stats" data-i18n="密码保护篇章仅支持标题与栏目检索">密码保护篇章仅支持标题与栏目检索</span> <span>ESC</span> </div> </div> </div> <div class="site-shell"> <div class="reading-progress" id="reading-progress" aria-hidden="true"></div> <main class="site-main page-stage" id="main-content">  <div class="page-container"> <header class="page-header"> <h1 class="page-title"> <span data-i18n="更新日志">更新日志</span> <small lang="en" aria-hidden="true">Changelog</small> </h1> </header> <div class="changelog-timeline"> <section class="changelog-day" data-day="2026-12-31" data-reveal style="--reveal-delay: 0ms;"> <h2 class="changelog-date">2026-12-31</h2> <ul class="changelog-entries"> <li> <span class="changelog-time">21:30</span> <span>弃用 Hexo 与 Butterfly，基于 Astro 重构现代简约日系前端，加入动漫官网风格过渡动效与原生 AVIF/WebP 影像管线</span> </li> </ul> </section><section class="changelog-day" data-day="2026-12-11" data-reveal style="--reveal-delay: 45ms;"> <h2 class="changelog-date">2026-12-11</h2> <ul class="changelog-entries"> <li> <a class="changelog-time" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/530581e86558d6f885810d36be515c741645c502" target="_blank" rel="noopener noreferrer"> 21:37 </a> <span>AI Wallpaper Studio 下载包附上完整使用手册，介绍页补充四种场景的接入说明与常见问题</span> </li><li> <a class="changelog-time" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/184dbb8cec3fe9163e629a0de892942083aa148c" target="_blank" rel="noopener noreferrer"> 21:30 </a> <span>首页置顶作品下新增 AI Wallpaper Studio 组件，提供 Windows 版下载、安装激活与使用说明</span> </li> </ul> </section><section class="changelog-day" data-day="2026-12-02" data-reveal style="--reveal-delay: 90ms;"> <h2 class="changelog-date">2026-12-02</h2> <ul class="changelog-entries"> <li> <a class="changelog-time" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/bebcd248e121c5b57dd7c32201741c53b107da6c" target="_blank" rel="noopener noreferrer"> 20:55 </a> <span>更新日志按站点架构变更自动生成时间轴</span> </li><li> <a class="changelog-time" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/2ace9ca58599f8e9b83d0eb576c4de8d346ba8e6" target="_blank" rel="noopener noreferrer"> 20:46 </a> <span>加入自动同步的更新日志模块</span> </li> </ul> </section><section class="changelog-day" data-day="2026-11-30" data-reveal style="--reveal-delay: 135ms;"> <h2 class="changelog-date">2026-11-30</h2> <ul class="changelog-entries"> <li> <a class="changelog-time" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/e6e82a6b68a9b8015fa1462dbd9547e1edc615b4" target="_blank" rel="noopener noreferrer"> 14:14 </a> <span>加入中文、日文、英文和法文界面切换</span> </li> </ul> </section><section class="changelog-day" data-day="2026-11-29" data-reveal style="--reveal-delay: 180ms;"> <h2 class="changelog-date">2026-11-29</h2> <ul class="changelog-entries"> <li> <a class="changelog-time" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/ee7933d3a848d98cf77aa65ca3eb037cc2a1fc86" target="_blank" rel="noopener noreferrer"> 22:50 </a> <span>导航标记当前栏目，搜索框支持辅助技术识别</span> </li><li> <a class="changelog-time" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/4743b596bc8843be24d700fcbdb75ff5523f553f" target="_blank" rel="noopener noreferrer"> 13:29 </a> <span>首页书目支持按分类与篇名筛选</span> </li> </ul> </section><section class="changelog-day" data-day="2026-11-26" data-reveal style="--reveal-delay: 225ms;"> <h2 class="changelog-date">2026-11-26</h2> <ul class="changelog-entries"> <li> <a class="changelog-time" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/1ace05f3a6344ccc1dcf03140491f696cb909051" target="_blank" rel="noopener noreferrer"> 16:16 </a> <span>使用 remark 与 rehype 渲染 Markdown，接入 KaTeX 数学公式</span> </li> </ul> </section><section class="changelog-day" data-day="2026-11-22" data-reveal style="--reveal-delay: 270ms;"> <h2 class="changelog-date">2026-11-22</h2> <ul class="changelog-entries"> <li> <a class="changelog-time" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/5d6d279f7c58bfc744b3d3164aa82f0718f0bba9" target="_blank" rel="noopener noreferrer"> 14:44 </a> <span>改进导航、站内搜索与图片加载，加入 404 页面</span> </li> </ul> </section><section class="changelog-day" data-day="2025-12-06" data-reveal style="--reveal-delay: 270ms;"> <h2 class="changelog-date">2025-12-06</h2> <ul class="changelog-entries"> <li> <a class="changelog-time" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/b00fee9522758846a776537c480c7f151118b223" target="_blank" rel="noopener noreferrer"> 18:13 </a> <span>生成站内搜索索引，新增关于页面</span> </li> </ul> </section><section class="changelog-day" data-day="2025-12-05" data-reveal style="--reveal-delay: 270ms;"> <h2 class="changelog-date">2025-12-05</h2> <ul class="changelog-entries"> <li> <a class="changelog-time" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/7d066dbbc7ec0846c095871a7861709b846777b5" target="_blank" rel="noopener noreferrer"> 21:13 </a> <span>建立分类与标签索引，接入密码阅读</span> </li><li> <a class="changelog-time" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/0e55a3379c41bbe6b238016a2bb3e53705a7d047" target="_blank" rel="noopener noreferrer"> 17:12 </a> <span>切换至 Butterfly 主题，启用自定义样式</span> </li><li> <a class="changelog-time" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/7781942a595e00df2b743a57e107a60a85c036e6" target="_blank" rel="noopener noreferrer"> 11:00 </a> <span>搭建首页与按日期浏览的归档页</span> </li><li> <a class="changelog-time" href="https://github.com/YuuzukiHana/YuuzukiHana.github.io/commit/07d3161525cabe10aa153b5f02fec39d3692eb18" target="_blank" rel="noopener noreferrer"> 11:00 </a> <span>初始化博客发布仓库</span> </li> </ul> </section> </div> </div>  </main> <footer class="site-footer"> <div class="footer-inner"> <button type="button" class="footer-emblem" id="replay-overture-footer" data-i18n-title="重播开场" data-i18n-aria="重播开场" title="重播开场" aria-label="重播开场"> <img src="/img/moon.svg" alt="" width="30" height="30" loading="lazy" decoding="async"> </button> <p class="footer-verse" lang="ja"> <span data-i18n="夕月はひたすら遥かなり">夕月はひたすら遥かなり</span> 　 <span data-i18n="それはただしき定めべし">それはただしき定めべし</span> </p> <p class="footer-meta"> <span>© 2024–2026 Yuuzuki Hanashiro</span> <span class="footer-sep" aria-hidden="true">/</span> <a href="https://github.com/YuuzukiHana" target="_blank" rel="noopener noreferrer">GitHub</a> <span class="footer-sep" aria-hidden="true">/</span> <a href="/changelog/" data-i18n="更新日志">更新日志</a> <span class="footer-sep" aria-hidden="true">/</span> <a href="/about/" data-i18n="关于">关于</a> </p> </div> </footer> </div> <div class="floating-tools" id="floating-tools">  <button type="button" class="float-btn float-btn--top" id="back-to-top" data-i18n-aria="回到顶部" data-i18n-title="回到顶部" aria-label="回到顶部" title="回到顶部"> <svg class="top-ring" viewBox="0 0 42 42" aria-hidden="true"> <circle cx="21" cy="21" r="19" id="top-ring-circle"></circle> </svg> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M12 18V6M6.5 11.5 12 6l5.5 5.5"></path> </svg> </button> </div>  <script type="module" src="/_assets/BaseLayout.astro_astro_type_script_index_0_lang.D2PCWrIp.js"></script> </body> </html>
